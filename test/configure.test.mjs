@@ -161,7 +161,7 @@ test("a late generated destination is natively preflighted before earlier output
 	const outside = tmpDir();
 	const lateParent = path.join(dir, ".claude", "skills");
 	fs.mkdirSync(lateParent, { recursive: true });
-	fs.symlinkSync(outside, path.join(lateParent, "stdd-worktrees"), "junction");
+	fs.symlinkSync(outside, path.join(lateParent, "stdd-implement"), "junction");
 	const result = await run(["init", dir, "--tools", "claude"]);
 	assert.equal(result.code, 1);
 	assert.match(result.stderr, /unsafe symlink|symlink.*unsafe/i);
@@ -1148,7 +1148,7 @@ test("legacy target inference reads manifest.files, not stray directories", asyn
 	const res = await run(["configure", dir, "--capabilities", "subagents,worktrees"]);
 	assert.equal(res.code, 0, res.stdout + res.stderr);
 	assert.ok(
-		!fs.existsSync(path.join(dir, ".claude", "skills", "stdd-planning", "SKILL.md")),
+		!fs.existsSync(path.join(dir, ".claude", "skills", "stdd-implement", "SKILL.md")),
 		"claude skills must not appear for a codex-only legacy install",
 	);
 	assert.ok(fs.existsSync(path.join(dir, ".stdd", "AGENTS-snippet.md")));
@@ -1161,7 +1161,7 @@ test("filesystem target inference preserves Codex without a manifest", async () 
 
 	const res = await run(["configure", dir, "--capabilities", "subagents,worktrees"]);
 	assert.equal(res.code, 0, res.stdout + res.stderr);
-	assert.ok(fs.existsSync(path.join(dir, ".agents", "skills", "stdd-planning", "SKILL.md")));
+	assert.ok(fs.existsSync(path.join(dir, ".agents", "skills", "stdd-implement", "SKILL.md")));
 	const manifest = JSON.parse(fs.readFileSync(path.join(dir, ".stdd", "manifest.json"), "utf8"));
 	assert.deepEqual(manifest.targets.tools, ["codex"]);
 });

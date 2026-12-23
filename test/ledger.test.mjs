@@ -1907,21 +1907,19 @@ test("status rejects a docs decision contradicted by the current checkout", asyn
 	assert.match(status.next, /docs decision/i);
 });
 
-test("planless work is never asked for a closing review", async () => {
-	// The review rides on coordination, not on the capability profile: a single
-	// slice has no plan, makes no review claim, and is not asked for one — even
-	// with a dispatch route available.
-	const { dir } = await tmpGitRepo(); // default capabilities: subagents on
+test("a change in behaviour is asked for one review, an implementation-only change for none", async () => {
 	const env = fakeGh('echo "no pull requests found" >&2; exit 1');
+	const next = async (dir) =>
+		JSON.parse((await run(["status", "--json"], { cwd: dir, env })).stdout).next;
+
+	const { dir } = await tmpGitRepo(); // default capabilities: subagents on
 	await run(["red", "--", "node", "-e", "process.exit(1)"], { cwd: dir });
 	fs.appendFileSync(path.join(dir, "impl.js"), "// implementation after red\n");
 	await run(["verify", "--", "node", "-e", ""], { cwd: dir });
-	const s = JSON.parse((await run(["status", "--json"], { cwd: dir, env })).stdout);
-	assert.doesNotMatch(s.next, /reviewer|stdd review/);
-	assert.match(s.next, /stdd evidence/);
+	assert.match(await next(dir), /stdd review/);
 
-	// with every dispatch route off the answer is the same, and for the older
-	// reason: the suggestion is omitted, never degraded to self-review
+	// with every dispatch route off the suggestion is omitted, never degraded
+	// to self-review
 	fs.writeFileSync(
 		path.join(dir, ".stdd", "config.json"),
 		JSON.stringify({
@@ -1930,9 +1928,26 @@ test("planless work is never asked for a closing review", async () => {
 		}),
 	);
 	await run(["verify", "--", "node", "-e", ""], { cwd: dir });
-	const off = JSON.parse((await run(["status", "--json"], { cwd: dir, env })).stdout);
-	assert.ok(!/reviewer/.test(off.next), off.next);
-	assert.match(off.next, /stdd evidence/);
+	assert.doesNotMatch(await next(dir), /review/);
+	assert.match(await next(dir), /stdd evidence/);
+});
+
+test("a not-applicable docs decision asks for neither a red nor a review", async () => {
+	const { dir, git } = await tmpGitRepo();
+	const env = fakeGh('echo "no pull requests found" >&2; exit 1');
+	const next = async () => JSON.parse((await run(["status", "--json"], { cwd: dir, env })).stdout).next;
+	await git("reset", "-q", "--hard", "main");
+	fs.appendFileSync(path.join(dir, "impl.js"), "// renamed\n");
+	const docs = await run(["docs", "not-applicable", "--reason", "refactor"], { cwd: dir });
+	assert.equal(docs.code, 0, docs.stderr);
+	assert.match(await next(), /stdd verify/);
+	await run(["verify", "--", "node", "-e", ""], { cwd: dir });
+	assert.doesNotMatch(await next(), /review/);
+	assert.match(await next(), /stdd evidence/);
+
+	// a plan coordinated it, so the review is expected after all
+	fs.writeFileSync(path.join(dir, ".stdd", "plan.md"), "# P\n\n- [x] rename\n");
+	assert.match(await next(), /stdd review/);
 });
 
 test("a delegated slice is asked for a review even with no plan", async () => {

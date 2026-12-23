@@ -262,7 +262,7 @@ export function status(cwd, asJson, localOnly = false) {
 
 	let next;
 	if (pr.state === "open" && pr.checks.failure > 0) {
-		// a red required check on an open PR outranks everything — pr-green
+		// a red required check on an open PR outranks everything
 		next = `drive PR #${pr.number}'s required checks terminal-green (finish-change playbook)`;
 	} else if (!loop.docs.done) {
 		next = "make the docs decision: edit the canonical docs, or record `stdd docs <decision>`";
