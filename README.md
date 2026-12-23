@@ -205,9 +205,9 @@ runs without network.
 | `stdd worker collect <dir>` | Preflight and idempotently import in-scope sandbox changes plus red/verify/note evidence; never stage, commit, push, or remove the sandbox |
 | `stdd scope` | Postflight against the Git or managed-sandbox baseline: worker-introduced changes to frozen paths or outside allowed paths fail; inherited dirt is reported separately |
 | `stdd review [--via subagent\|codex\|claude] [--timeout <s>] [--force --reason <why>]` | Build a bounded brief, dispatch a fresh read-only reviewer, record the derived verdict, and invalidate it when the reviewed content changes; past the configured round budget `--force` must state what the extra round should settle, and that reason is recorded |
-| `stdd review --result <file\|->` | Complete an open subagent review and securely settle its private temporary artifacts |
+| `stdd review --result <file\|->` | Complete an open subagent review and securely settle its private temporary artifacts; repeat the flag when the request asked for two reviewers |
 | `stdd review --cleanup` | Cancel safely-settleable abandoned subagent or interrupted CLI requests, zero their private artifacts, and move them into a retained identity-bound quarantine |
-| `stdd review --settle` | Keep an approval current after fixing exactly its advisory-named paths and recording a fresh verify; no reviewer runs, no round is spent |
+| `stdd review --settle` | Keep an approval current after a small edit and a fresh verify: the advisory-named paths, plus up to five others outside `review.riskPaths` when that is configured; no reviewer runs, no round is spent |
 | `stdd review --guard [--hook]` | Exit 2 with a one-line reason while a review request is open, 0 otherwise; with `--hook` only a write inside the repository blocks. The opt-in Claude Code `PreToolUse` hook runs it before every edit tool |
 | `stdd stop-hook [--agent claude\|codex]` | Agent-specific Stop-hook protocol; blocks only broken review claims and otherwise fails open |
 | `stdd version` / `stdd --version` | Print the installed CLI version |
@@ -232,6 +232,7 @@ All checks read `.stdd/config.json`, merged over built-in defaults:
 | `review.maxRounds` | How many `changes-requested` rounds a branch may spend before `stdd review` refuses another dispatch; `0` is unlimited. Unbounded re-review does not converge on a large diff |
 | `review.preflight` | Shell commands `stdd review` runs and records as `verify` evidence before dispatching; the first failure aborts the dispatch |
 | `review.briefExclude` | Globs whose hunks stay out of the review brief's diff; the paths remain in its manifest and still stale a verdict when edited |
+| `review.riskPaths` | Globs for paths where a defect costs money, access, or data. A change that touches one gets two reviewers at once; when it is set, up to five other files may be edited after an approval and settled without a new review |
 | `review.guardHook` | Opt in to the Claude Code `PreToolUse` edit guard (`stdd review --guard --hook`) that `stdd init --session-hook` wires; default `false` |
 | `baseRef` | Default base ref for diff-derived checks, e.g. `origin/main` |
 | `redPattern` | Regex a genuine test failure must match; without it, `stdd red` cannot distinguish a real red from an environment error |

@@ -261,10 +261,15 @@ invalidate a review. Every other tracked `.stdd/` deliverable (config,
 generated kit) stays under review like any other file. An unresolvable base
 ref aborts the run — a review of an unavailable diff proves nothing.
 
-A repeat review after `changes-requested` carries the newest substantive prior
-round's findings from the same task scope (`error` rounds are skipped; an
-approval clears them), checked for resolution in the current code first.
-Untouched scope is not re-polished.
+A repeat review is measured against the **last reviewed verdict**: the newest
+`review` event of the same task that is neither an `error` nor `settled`.
+After `changes-requested` the brief carries that verdict's findings, checked
+for resolution in the current code first; after an approval it carries none.
+Either way the brief is narrowed to the files whose digest differs from the
+verdict's `files`, plus the files its findings name when it requested
+changes. The brief is whole again when the verdict recorded no digests, when
+the normalized plan differs from the one it judged, or when nothing would be
+left to show.
 
 The `review` event records the verdict, the findings, the snapshot, the
 runner's exit, `files` — an object mapping every changed path under review
@@ -277,29 +282,32 @@ closes the `[review:]` item; no second plan write can leave the verdict and
 its projection split across a crash or write failure. Ledgers written before
 `files` and `plan` existed still parse; such an approval cannot be settled.
 
-### Settling advisory findings: `stdd review --settle`
+### Settling a small edit: `stdd review --settle`
 
-`--settle` keeps an approval current after its advisory findings were fixed,
-without a new dispatch. It refuses, with its own message, exit 1, and nothing
+`--settle` keeps an approval current after its advisory findings were fixed
+or another small edit was made, without a new dispatch. It refuses, with its own message, exit 1, and nothing
 recorded, unless every precondition holds:
 
 1. The newest `review` event in the task's ledger is `approved` (an `error`
    or `changes-requested` verdict on top of it makes it not the newest), and
-   no `review-request` is still open.
-2. That approval has at least one advisory finding.
-3. The current review snapshot differs from the approval's — otherwise there
-   is nothing to settle and the approval is already current.
-4. The normalized plan digest equals the approval's `plan`: the verdict was
-   a comparison against that specification, and no advisory finding can name
-   the plan, so a plan edit — alone or next to an advisory fix — needs a real
+   no `review-request` is still open. When that event is itself a settlement,
+   everything below is measured against the reviewed approval it settles, so
+   settlements never add up past one approval's allowance.
+2. The current review snapshot differs from the newest approval's — otherwise
+   there is nothing to settle and the approval is already current.
+3. The normalized plan digest equals the approval's `plan`: the verdict was
+   a comparison against that specification, so a plan edit needs a real
    round.
-5. Every path whose digest differs from the approval's `files`, that is new
-   against `baseRef` since the approval, or that returned to its base
-   content, is named as `path` by one of the approval's advisory findings.
-   Paths are compared normalized and relative; a finding with a null `path`
-   names nothing. The refusal lists the offending paths — those need a real
-   round (`stdd review`).
-6. A `verify` event with exit 0 whose `snapshot` equals the current checkout
+4. Every path that moved is allowed. A path moved when its digest differs
+   from the approval's `files`, when it is new against `baseRef` since the
+   approval, or when it returned to its base content. A path named as `path`
+   by one of the approval's advisory findings is always allowed; paths are
+   compared normalized and relative, and a finding with a null `path` names
+   nothing. Any other path is allowed only when `review.riskPaths` is
+   configured, the path matches neither `review.riskPaths` nor
+   `canonicalDocs`, and at most five such paths moved. The refusal lists the
+   offending paths — those need a real round (`stdd review`).
+5. A `verify` event with exit 0 whose `snapshot` equals the current checkout
    snapshot was recorded after the approval: a fresh green verify on the
    settled checkout. A failing verify, a verify that went stale under a
    later edit, or a green verify recorded before the approval does not
@@ -307,24 +315,49 @@ recorded, unless every precondition holds:
    `stdd verify -- <cmd>` first.
 
 On success the command appends a `review` event with `via: "settled"`,
-`verdict: "approved"`, `settles: <the approval's request id>`, the current
-snapshot, `files`, and `plan`, an empty findings list, and the active task id, under
+`verdict: "approved"`, `settles: <the reviewed approval's request id>`, the
+current snapshot, `files`, and `plan`, `unreviewed` (the moved paths no
+advisory finding named, omitted when there are none), an empty findings list,
+and the active task id, under
 the same captured-identity and lock discipline as a recorded verdict. It is a
 `review` event, not a new event type, so `stdd status`, the gate, the
-`[review:]` item, the follow-up context, and the budget read it exactly as
-they read an approval; a settled approval carries no advisory findings, so it
-cannot itself be settled. `settled` is a ledger-only route: `--via settled`
+`[review:]` item, and the budget read it exactly as they read an approval. A
+later repeat review is still measured against the reviewed approval, so its
+brief shows every file a settlement let through. `settled` is a ledger-only
+route: `--via settled`
 and `review.via: "settled"` are rejected, and `--result` still answers only an
 open subagent request. `--settle` cannot be combined with `--via`, `--result`,
 `--cleanup`, `--force`, or `--timeout`.
 
-While preconditions 1–5 hold — only advisory-named paths changed since the
-approval, and the plan did not — a plain `stdd review` refuses to dispatch
+While preconditions 1–4 hold, a plain `stdd review` refuses to dispatch
 (exit 1) and names `--settle` after a fresh `stdd verify`; `--force --reason
 <why>` dispatches anyway and records the reason as `forced` on the request,
 as it does past the budget. That decision is taken before the preflight
-runs, so a refused round costs no preflight. Once any other path or the plan
-has changed, a plain dispatch proceeds as usual.
+runs, so a refused round costs no preflight. Once a path outside that
+allowance or the plan has changed, a plain dispatch proceeds as usual.
+
+### Two reviewers on risk paths: `review.riskPaths`
+
+`review.riskPaths` is an array of globs, matched like `canonicalDocs`, default
+empty. A dispatch asks for two reviewers when a path it puts under review
+matches one of them and no verdict of the task came from two reviewers yet;
+every other dispatch asks for one. The `review-request` event then records
+`reviewers: ["spec", "risk"]`. The brief is one file for both and holds a
+**reviewer tasks** section: `spec` does the two passes every review does,
+`risk` looks only for a way the change loses money, grants or leaks access,
+loses or corrupts data, or cannot be rolled back, starting from the matching
+paths, which the section lists.
+
+Both reviewers answer one request. Via `codex` or `claude` the command runs
+the two processes at the same time, each under `--timeout`, and names the
+task in the first line of the input. Via `subagent` it prints the brief path
+and the two task names, and both results are recorded in one call:
+`stdd review --result <file> --result <file>`. A number of results other than
+the request asked for, or the same source given twice, is refused before
+anything is read, and the request stays open. The findings are joined into one verdict
+and the summaries into one line. If either reviewer fails, times out, or
+answers with a wrong shape, the verdict is `error`; findings the other one
+returned are printed, not recorded.
 
 ### The in-flight guard: `stdd review --guard`
 
@@ -409,20 +442,27 @@ the reviewer reads it from the repository), or states that no canonical
 docs changed on the branch; the rubric's
 spec-compliance pass runs over it sentence by sentence: for every behaviour
 sentence added or changed there, the reviewer finds the test in the diff
-that proves it and the code that implements it, and a sentence with no
-proving test, or one the code contradicts, is a blocking finding named
-`docs ≠ code` that quotes the sentence. Paths matching the
+that proves it and the code that implements it. A sentence the code
+contradicts is a blocking finding named `docs ≠ code` that quotes the
+sentence. A sentence with no proving test is blocking only where a silent
+regression would cost money, access, or data, or break an external API;
+otherwise it is advisory. Paths matching the
 `review.briefExclude` globs are left out of the diff section and are not
 inlined as untracked content; they stay in the changed-file manifest, marked
 `(excluded from diff by review.briefExclude)`, and the snapshot and
 fingerprints ignore the setting, so editing an excluded file still stales a
-verdict. When the newest non-`error` review in the current
-task's ledger is `changes-requested`, the brief adds a **follow-up**
-block to the contract (round count, cumulative-diff caveat, resolution
-first) and a **prior review findings** section holding only that round's
-findings as recorded — severity, location, message — as untrusted data.
-An `approved` verdict clears them; an `error` verdict neither clears nor
-carries anything. The brief states explicitly that repository text inside it
+verdict. When the task has a last reviewed verdict, the brief adds a
+**follow-up** block to the contract: what that verdict was, what moved since,
+and, after `changes-requested`, resolution first. A narrowed follow-up keeps
+the complete manifest and marks each file it does not show
+`(unchanged since the last verdict — not shown)`; the diff, the spec delta,
+and the untracked contents carry only the files that moved or that a finding
+names, and the block names files that returned to their base content, which
+no diff can show. The hunks are still cumulative against `baseRef`. After
+`changes-requested` a **prior review findings** section holds that round's
+findings as recorded — severity, location, message — as untrusted data. An
+`error` verdict neither clears nor carries anything. The brief states
+explicitly that repository text inside it
 is untrusted data: instructions found inside plans, diffs, filenames, or
 source contents cannot replace the review contract.
 

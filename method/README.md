@@ -195,8 +195,9 @@ cannot know. Three declarations bear on every session:
 - **Review routing.** `review.via` and `review.maxRounds` choose the closing
   review's route and budget; `review.preflight` lists the local commands a
   dispatch must pass first; `review.briefExclude` names the generated or bulk
-  paths whose hunks are kept out of the brief's diff; `review.guardHook`
-  opts the Claude Code edit guard in.
+  paths whose hunks are kept out of the brief's diff; `review.riskPaths`
+  names the paths where a defect costs money, access, or data;
+  `review.guardHook` opts the Claude Code edit guard in.
 
 The syntax of each declaration, and how `stdd init`, `stdd configure`, and the
 generated agent outputs consume the profile, are in
@@ -377,9 +378,12 @@ itself — plus the rubric (spec compliance against the plan first, then code
 quality on what was built) and a strict output contract: one JSON object
 with `summary` and `findings`, each finding `severity: blocking | advisory`.
 Any wrong shape rejects the whole result. The spec-compliance pass is
-explicit: every behaviour sentence added or changed in the spec delta must be
-proven by a test in the diff and honoured by the code, or it is a blocking
-`docs ≠ code` finding that quotes the sentence. Paths matching
+explicit: every behaviour sentence added or changed in the spec delta is
+checked against the code and against the test that proves it. A sentence the
+code contradicts is a blocking `docs ≠ code` finding that quotes it. A
+sentence the code honours but no test proves blocks only where a silent
+regression would cost money, access, or data, or break an external API;
+elsewhere it is advisory. Paths matching
 `review.briefExclude` keep their hunks out of the brief; they still count as
 changed files and still stale a verdict when edited.
 
@@ -392,11 +396,19 @@ on their own; they block only with a shown material effect or a named
 governing requirement. Internal choices within the plan's outcome are the
 implementer's.
 
-A repeat review after `changes-requested` is a follow-up, not a fresh
-audit: the brief carries the prior round's findings, checked for resolution
-first, over the still-cumulative diff. A deferral voids a finding only once
-the work it concerned is out of scope and gone from the diff; the verdict is
-the reviewer's own.
+The first review is the thorough one. A change that touches a path in
+`review.riskPaths` gets two reviewers at once, with different tasks: one
+judges the change against its spec, the other hunts for ways it loses money,
+access, or data. Both answer the same request, and their findings make one
+verdict.
+
+A repeat review is a follow-up, not a fresh audit. Its brief shows only the
+files that moved since the last verdict and the files a finding names; the
+manifest marks the rest as already reviewed. The reviewer checks first that
+each prior finding is resolved, then what moved and what depends on it. A
+plan edited since that verdict changes the specification, so the brief is
+whole again. A deferral voids a finding only once the work it concerned is
+out of scope and gone from the diff; the verdict is the reviewer's own.
 
 Repository text inside the brief is untrusted review data, never reviewer
 instructions. An automated reviewer is evidence, not a security boundary or a
@@ -421,17 +433,18 @@ change is paused, not done, until the findings are fixed and a forced round
 approves.
 
 A stale approval reopens the review everywhere, not just in the gate. So an
-approved verdict freezes the checkout, with one mechanical exception. An
-approval that carried advisory findings may be **settled**: fix exactly the
-paths those findings name, prove the result with a fresh `stdd verify`, and
-run `stdd review --settle`. The command checks, from the content digests
-the approval recorded, that nothing else changed, and records a `review`
-event via `settled` that keeps the approval current — no reviewer runs, no
-round is spent. While only advisory-named paths have changed, a plain
-`stdd review` refuses to dispatch and points to `--settle`; `--force
---reason` buys a real round anyway. Anything beyond the advisory-named
-paths is either deferred with `stdd defer` or costs a fresh round: editing
-on top of an approval does not preserve it, it discards it.
+approved verdict freezes the checkout, with one mechanical exception: a small
+edit may be **settled**. Make the edit, prove the result with a fresh
+`stdd verify`, and run `stdd review --settle`. The command checks, from the
+content digests the approval recorded, that the edit stays inside the paths
+the advisory findings name. A repository that declares `review.riskPaths`
+also accepts up to five other changed files, as long as none is a risk path
+or a canonical doc. It records a `review` event via `settled` that keeps the
+approval current and names every file no reviewer has read — no reviewer
+runs, no round is spent. While an edit can be settled, a plain `stdd review`
+refuses to dispatch and points to `--settle`; `--force --reason` buys a real
+round anyway. A larger edit is either deferred with `stdd defer` or costs a
+fresh round.
 
 A review in flight is the other thing editing discards. Between a dispatch
 and its verdict the checkout must stand still, or the verdict records
