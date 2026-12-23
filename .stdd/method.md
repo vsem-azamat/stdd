@@ -250,7 +250,8 @@ opening a PR. After a `not-applicable` docs decision it asks for no red. Once
 the loop is verified, `status` names the closing review when something expects
 one — a docs decision that says behaviour changed, a plan, a delegated slice,
 or a recorded verdict — and only when the capability profile has a dispatch
-route; with none it goes straight to the evidence line, never to self-review.
+route. With none it goes straight to the evidence line, never to self-review,
+unless a failed or stale verdict or an open `[review:]` item needs a route.
 Reader rules and the JSON shape: `.stdd/reference/commands.md`.
 
 **Measuring the process.** `stdd stats` summarizes every branch's ledger:

@@ -1768,11 +1768,15 @@ test("init compiles playbooks against the capability profile", async () => {
 		path.join(dir, ".claude", "skills", "stdd-delegate-slice", "SKILL.md"),
 		"utf8",
 	);
-	assert.ok(!/never your session history/.test(slice), "subagents-off block is stripped");
+	const finish = fs.readFileSync(
+		path.join(dir, ".claude", "skills", "stdd-finish-change", "SKILL.md"),
+		"utf8",
+	);
+	assert.ok(!/--via subagent/.test(finish), "subagents-off block is stripped");
 	assert.match(slice, /codex exec/, "crossCli-on block survives");
 	assert.ok(!/cap:/.test(slice), "no marker residue");
-	const copy = fs.readFileSync(path.join(dir, ".stdd", "playbooks", "delegate-slice.md"), "utf8");
-	assert.ok(!/never your session history/.test(copy), "the agent-neutral copy is compiled too");
+	const copy = fs.readFileSync(path.join(dir, ".stdd", "playbooks", "finish-change.md"), "utf8");
+	assert.ok(!/--via subagent/.test(copy), "the agent-neutral copy is compiled too");
 	assert.ok(
 		!fs.existsSync(path.join(dir, ".claude", "skills", "acme-isolation")),
 		"requires: worktrees recipe is skipped",
@@ -1805,7 +1809,11 @@ test("init with default capabilities keeps today's output", async () => {
 		path.join(dir, ".claude", "skills", "stdd-delegate-slice", "SKILL.md"),
 		"utf8",
 	);
-	assert.match(slice, /never your session history/);
+	const finish = fs.readFileSync(
+		path.join(dir, ".claude", "skills", "stdd-finish-change", "SKILL.md"),
+		"utf8",
+	);
+	assert.match(finish, /--via subagent/);
 	assert.ok(!/codex exec/.test(slice), "crossCli defaults off");
 	assert.ok(fs.existsSync(path.join(dir, ".claude", "skills", "acme-isolation", "SKILL.md")));
 });

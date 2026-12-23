@@ -8,7 +8,8 @@ when: An implemented change is verified locally and ready for review, delivery, 
 
 1. Run the complete affected verification through `stdd verify -- <command>`.
 2. Get one independent review of the finished diff. An implementation-only
-   change needs none unless its risk calls for it.
+   change needs none unless it has a plan, a delegated slice, or an earlier
+   verdict, or its risk calls for one.
    `stdd review --via codex` runs the other CLI
    read-only and records the verdict.
    `stdd review --via subagent` prints the path of a brief. Give it to a fresh

@@ -1987,6 +1987,22 @@ test("a plan whose checked review item closed the loop is not asked to review tw
 	const mid = JSON.parse((await run(["status", "--json"], { cwd: dir, env })).stdout);
 	assert.equal(mid.plan.review.present, false);
 	assert.match(mid.next, /fresh reviewer/);
+
+	// an open tagged item needs a verdict even with every route off
+	fs.writeFileSync(
+		path.join(dir, ".stdd", "plan.md"),
+		"# P\n\n- [x] implement the thing\n- [ ] [review:] closing review\n",
+	);
+	fs.writeFileSync(
+		path.join(dir, ".stdd", "config.json"),
+		JSON.stringify({
+			baseRef: "main",
+			capabilities: { subagents: false, crossCli: false, worktrees: false },
+		}),
+	);
+	await run(["verify", "--", "node", "-e", ""], { cwd: dir });
+	const off = JSON.parse((await run(["status", "--json"], { cwd: dir, env })).stdout);
+	assert.match(off.next, /enable a compatible review capability\/route/);
 });
 
 test("status ignores ledger events from other branches", async () => {
