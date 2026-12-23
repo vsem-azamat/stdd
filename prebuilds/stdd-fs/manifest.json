@@ -20,7 +20,7 @@
 			"protocol": 1,
 			"path": "linux-arm64/stdd-fs",
 			"size": 463536,
-			"sha256": "sha256:f9a5ce8e474fa4af455c4a3bde467933dd511c912e620a47dcb12642d3490d30"
+			"sha256": "sha256:bf7c30f5ea0a8111bb7ae92bb3c7509492b1c4a6bf716ee009c8ec208cd0ad9f"
 		},
 		{
 			"target": "linux-x64",
@@ -33,15 +33,15 @@
 			"target": "win32-arm64",
 			"protocol": 1,
 			"path": "win32-arm64/stdd-fs.exe",
-			"size": 297984,
-			"sha256": "sha256:6443718b8f2912a2dce6c952506d843a901aa40851983646e9c32d2c7c282e85"
+			"size": 298496,
+			"sha256": "sha256:75ebef86bbf3892e3cf798349c726f320c6f7bf77f1959ee249dfd488b20d4c6"
 		},
 		{
 			"target": "win32-x64",
 			"protocol": 1,
 			"path": "win32-x64/stdd-fs.exe",
 			"size": 338432,
-			"sha256": "sha256:7f06bbac43628056723f5ca15b5f829c8cd61a78d046dc343e15100eb5bb81a9"
+			"sha256": "sha256:15794ae8efad89850a9472b4a37ea1a163c54db4d628dbd94766ee45b7cb7372"
 		}
 	]
 }
