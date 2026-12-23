@@ -416,7 +416,8 @@ function followUpScope(events, material) {
 		verdict,
 		moved,
 		reverted: moved.filter((file) => !Object.hasOwn(current, file)),
-		shown: shown.size > 0 ? shown : null,
+		// a reverted file has no hunk, so it alone leaves nothing to show
+		shown: Object.keys(current).some((file) => shown.has(file)) ? shown : null,
 	};
 }
 
@@ -472,12 +473,11 @@ the rest, which a reviewer has already read. The hunks are cumulative
 against the base ref, so they also hold lines that did not move.`
 		: `This is a follow-up, but the whole change is shown: ${
 				verdict.files && verdict.plan
-					? "either the plan it is judged against changed, or no file moved"
+					? "either the plan it is judged against changed, or no file that moved is still part of the change"
 					: "that verdict did not record which files it read"
 			}. The diff is cumulative against the base ref, and nothing marks what
 moved since. Do not renew a cosmetic pass over untouched scope.`;
-	const gone =
-		shown && reverted.length ? `\nFiles back to its base content: ${reverted.join(", ")}.` : "";
+	const gone = reverted.length ? `\nFiles back to its base content: ${reverted.join(", ")}.` : "";
 	const voided = requested
 		? `
 A prior finding becomes inapplicable only when the plan removed the work it
@@ -751,14 +751,17 @@ function assessSettlement(config, events, material) {
 			);
 		}
 	} else {
-		const guarded = [...riskPatterns, ...(config.canonicalDocs ?? []).map(latinGlob)];
-		const needsReview = unreviewed.filter(
-			(file) =>
+		const docPatterns = (config.canonicalDocs ?? []).map(latinGlob);
+		const needsReview = moved.filter((file) => {
+			const latin = Buffer.from(file, "utf8").toString("latin1");
+			return (
 				// a quoted display path cannot be matched against a glob any more
 				file.startsWith('"') ||
 				file.startsWith(".stdd/") ||
-				matchesAny(guarded, Buffer.from(file, "utf8").toString("latin1")),
-		);
+				matchesAny(riskPatterns, latin) ||
+				(unreviewed.includes(file) && matchesAny(docPatterns, latin))
+			);
+		});
 		if (needsReview.length > 0) {
 			return refuse(
 				`risk paths, canonical docs, or stdd's own files changed: ${needsReview.join(", ")} — ${SETTLEMENT_ROUND_HINT}`,
@@ -984,6 +987,24 @@ function runReviewer(bin, args, { cwd, input, timeoutMs }) {
 		child.on("close", (status) => finish(status));
 		child.stdin.end(input);
 	});
+}
+
+/**
+ * Whether two result arguments name one file. Compared by identity, because a
+ * link to the first result is not a second reviewer's answer.
+ */
+function repeatsOneFile(resultArgs) {
+	if (resultArgs.length < 2) return false;
+	let identities;
+	try {
+		identities = resultArgs.map((arg) => {
+			const stat = arg === "-" ? fs.fstatSync(0, { bigint: true }) : fs.statSync(arg, { bigint: true });
+			return `${stat.dev}:${stat.ino}`;
+		});
+	} catch (err) {
+		fail(`cannot read the result: ${err.message}`);
+	}
+	return new Set(identities).size !== identities.length;
 }
 
 /** One verdict's worth of findings from every reviewer, or null when one result is unusable. */
@@ -1387,8 +1408,7 @@ export async function reviewSubmit(cwd, config, resultArgs) {
 			}; nothing recorded`,
 		);
 	}
-	const sources = resultArgs.map((arg) => (arg === "-" ? arg : path.resolve(arg)));
-	if (new Set(sources).size !== sources.length) {
+	if (repeatsOneFile(resultArgs)) {
 		fail("the same result was given twice — each reviewer has its own; nothing recorded");
 	}
 	const texts = [];

@@ -270,8 +270,8 @@ for resolution in the current code first; after an approval it carries none.
 Either way the brief is narrowed to the files whose digest differs from the
 verdict's `files`, plus the files its findings name when it requested
 changes. The brief is whole again when the verdict recorded no digests, when
-the normalized plan differs from the one it judged, or when nothing would be
-left to show.
+the normalized plan differs from the one it judged, or when no changed file
+would be left to show.
 
 The `review` event records the verdict, the findings, the snapshot, the
 runner's exit, `files` — an object mapping every changed path under review
@@ -302,13 +302,14 @@ recorded, unless every precondition holds:
    round.
 4. Every path that moved is allowed. A path moved when its digest differs
    from the approval's `files`, when it is new against `baseRef` since the
-   approval, or when it returned to its base content. A path named as `path`
-   by one of the approval's advisory findings is always allowed; paths are
-   compared normalized and relative, and a finding with a null `path` names
-   nothing. Any other path is allowed only when `review.riskPaths` is
-   configured, the path is not under `.stdd/` and matches neither
-   `review.riskPaths` nor `canonicalDocs`, and at most five such paths moved. The refusal lists the
-   offending paths — those need a real round (`stdd review`).
+   approval, or when it returned to its base content. A path that matches
+   `review.riskPaths` is never allowed, and where that key is configured
+   neither is one under `.stdd/`. A path named as `path` by one of the
+   approval's advisory findings is allowed; paths are compared normalized and
+   relative, and a finding with a null `path` names nothing. Any other path
+   is allowed only when `review.riskPaths` is configured, the path does not
+   match `canonicalDocs`, and at most five such paths moved. The refusal
+   lists the offending paths — those need a real round (`stdd review`).
 5. A `verify` event with exit 0 whose `snapshot` equals the current checkout
    snapshot was recorded after the approval: a fresh green verify on the
    settled checkout. A failing verify, a verify that went stale under a
@@ -355,8 +356,8 @@ the two processes at the same time, each under `--timeout`, and names the
 task in the first line of the input. Via `subagent` it prints the brief path
 and the two task names, and both results are recorded in one call:
 `stdd review --result <file> --result <file>`. A number of results other than
-the request asked for, or the same source given twice, is refused before
-anything is read, and the request stays open. The findings are joined into one verdict
+the request asked for, or one file given twice under any name, is refused
+before anything is read, and the request stays open. The findings are joined into one verdict
 and the summaries into one line. If either reviewer fails, times out, or
 answers with a wrong shape, the verdict is `error`; findings the other one
 returned are printed, not recorded.

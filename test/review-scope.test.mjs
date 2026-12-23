@@ -150,6 +150,17 @@ test("a file that returned to its base content is named, since no diff can show 
 	assert.match(prose(section(brief, "## Follow-up review")), /back to its base content: c\.js/);
 });
 
+test("a revert as the only movement leaves the whole change shown", async () => {
+	const { dir, write } = await repo();
+	await dispatch(dir);
+	await grade(dir, [{ severity: "blocking", message: "UNLOCATED" }]);
+	write("c.js", "// c base\n");
+	const { brief } = await dispatch(dir);
+	assert.match(section(brief, "## Diff"), /A_FIRST[\s\S]*B_FIRST/);
+	assert.ok(!brief.includes(NOT_SHOWN));
+	assert.match(prose(section(brief, "## Follow-up review")), /back to its base content: c\.js/);
+});
+
 test("the brief is whole again when the plan changed, digests are missing, or nothing is left to show", async (t) => {
 	await t.test("plan edited", async () => {
 		const { dir, write } = await repo();
@@ -245,9 +256,14 @@ test("a risk path gets two subagent reviewers whose findings make one verdict", 
 	assert.equal(one.code, 1);
 	assert.match(one.stderr, /asked for 2 reviewers/);
 	const same = resultFile([]);
-	const twice = await run(dir, ["review", "--result", same, "--result", same]);
-	assert.equal(twice.code, 1);
-	assert.match(twice.stderr, /same result/);
+	const aliases = tmpDir();
+	fs.symlinkSync(same, path.join(aliases, "symlink.json"));
+	fs.linkSync(same, path.join(aliases, "hardlink.json"));
+	for (const alias of [same, path.join(aliases, "symlink.json"), path.join(aliases, "hardlink.json")]) {
+		const twice = await run(dir, ["review", "--result", same, "--result", alias]);
+		assert.equal(twice.code, 1);
+		assert.match(twice.stderr, /same result/);
+	}
 	assert.equal(events(dir, "review").length, 0, "nothing recorded by either refusal");
 
 	const graded = await grade(
@@ -367,6 +383,26 @@ test("one failed reviewer of two is an error, and the other's findings are print
 	assert.equal(review.runner.exit, 3);
 });
 
+test("one reviewer of two timing out is an error, and a retry asks for two again", async () => {
+	const { dir, write } = await repo(RISK);
+	write("billing/charge.js", "// CHARGE_FIRST\n");
+	const bin = path.join(tmpDir(), "half-slow-stub");
+	const answer = JSON.stringify({ summary: "s", findings: [blocking("a.js", "SURVIVOR")] });
+	fs.writeFileSync(
+		bin,
+		`#!/bin/sh\nread -r first\ncat > /dev/null\ncase "$first" in *risk) exec sleep 30;; esac\nprintf '%s' '${answer}'\n`,
+	);
+	fs.chmodSync(bin, 0o755);
+	const res = await run(dir, ["review", "--via", "claude", "--timeout", "3"], { STDD_CLAUDE_BIN: bin });
+	assert.equal(res.code, 2, res.stdout + res.stderr);
+	assert.match(res.stderr, /SURVIVOR/);
+	const [review] = events(dir, "review");
+	assert.match(review.reason, /the risk reviewer timed out after 3s/);
+	assert.equal(review.findings, undefined);
+	await dispatch(dir);
+	assert.deepEqual(events(dir, "review-request").at(-1).reviewers, ["spec", "risk"]);
+});
+
 test("a reviewer that outlives --timeout is an error verdict", async () => {
 	const { dir } = await repo();
 	const bin = path.join(tmpDir(), "slow-stub");
@@ -400,6 +436,18 @@ test("with risk paths configured, a small edit outside them settles and is named
 	assert.match(settled.stdout, /not reviewed: b\.js, d\.js/);
 	assert.deepEqual(events(dir, "review").at(-1).unreviewed, ["b.js", "d.js"]);
 	assert.equal((await run(dir, ["status", "--gate"])).code, 0);
+});
+
+test("an advisory that names a risk path or a stdd file does not make it settleable", async () => {
+	for (const file of ["billing/charge.js", ".stdd/config.json"]) {
+		const { dir, write } = await repo(RISK);
+		await dispatch(dir);
+		await grade(dir, [advisory(file)]);
+		write(file, `${fs.readFileSync(path.join(dir, file), "utf8")}\n`);
+		const res = await verifyAndSettle(dir);
+		assert.equal(res.code, 1, res.stdout);
+		assert.ok(res.stderr.includes(file), res.stderr);
+	}
 });
 
 test("a clean approval settles a small edit only when risk paths are configured", async () => {

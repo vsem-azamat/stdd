@@ -429,7 +429,7 @@ approved verdict freezes the checkout, with one mechanical exception: a small
 edit may be **settled** by a fresh `stdd verify` and `stdd review --settle`,
 with no reviewer and no round spent. The edit may touch the paths the
 advisory findings name and, where `review.riskPaths` is declared, up to five
-other files that are neither risk paths nor canonical docs; the ledger names
+other files except canonical docs, but never a risk path; the ledger names
 every file no reviewer has read. While an edit can be settled, a plain
 `stdd review` points to `--settle`, and `--force --reason` buys a real round
 anyway. A larger edit is deferred with `stdd defer` or costs a fresh round.
