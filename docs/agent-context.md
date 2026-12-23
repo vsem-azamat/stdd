@@ -24,8 +24,8 @@ Injected every prompt: `.stdd/CLAUDE-snippet.md`
 
 | Phase | Skill | Required | Conditional | Referenced | Routes | Phase bytes | Phase chars | Worst-case bytes | Incremental bytes | Incremental chars |
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| implement | `.claude/skills/stdd-implement/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,159 | 4,155 | 42,581 | 2,344 | 2,342 |
-| finish | `.claude/skills/stdd-finish-change/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,914 | 4,910 | 43,336 | 3,099 | 3,097 |
+| implement | `.claude/skills/stdd-implement/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,159 | 4,155 | 42,664 | 2,344 | 2,342 |
+| finish | `.claude/skills/stdd-finish-change/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,914 | 4,910 | 43,419 | 3,099 | 3,097 |
 
 Cumulative (each path once): 7,258 bytes, 7,252 chars over `.stdd/CLAUDE-snippet.md`, `.claude/skills/stdd-implement/SKILL.md`, `.claude/skills/stdd-finish-change/SKILL.md`.
 
@@ -35,8 +35,8 @@ Injected every prompt: `.stdd/AGENTS-snippet.md`
 
 | Phase | Skill | Required | Conditional | Referenced | Routes | Phase bytes | Phase chars | Worst-case bytes | Incremental bytes | Incremental chars |
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| implement | `.agents/skills/stdd-implement/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,159 | 4,155 | 42,581 | 2,344 | 2,342 |
-| finish | `.agents/skills/stdd-finish-change/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,915 | 4,911 | 43,337 | 3,100 | 3,098 |
+| implement | `.agents/skills/stdd-implement/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,159 | 4,155 | 42,664 | 2,344 | 2,342 |
+| finish | `.agents/skills/stdd-finish-change/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,915 | 4,911 | 43,420 | 3,100 | 3,098 |
 
 Cumulative (each path once): 7,259 bytes, 7,253 chars over `.stdd/AGENTS-snippet.md`, `.agents/skills/stdd-implement/SKILL.md`, `.agents/skills/stdd-finish-change/SKILL.md`.
 
@@ -46,7 +46,7 @@ Injected every prompt: `.stdd/PI-snippet.md`
 
 | Phase | Skill | Required | Conditional | Referenced | Routes | Phase bytes | Phase chars | Worst-case bytes | Incremental bytes | Incremental chars |
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| implement | `.agents/skills/stdd-implement/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,168 | 4,164 | 42,590 | 2,344 | 2,342 |
-| finish | `.agents/skills/stdd-finish-change/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,924 | 4,920 | 43,346 | 3,100 | 3,098 |
+| implement | `.agents/skills/stdd-implement/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,168 | 4,164 | 42,673 | 2,344 | 2,342 |
+| finish | `.agents/skills/stdd-finish-change/SKILL.md` | none | `.stdd/reference/commands.md` | `.stdd/policy.md` | none | 4,924 | 4,920 | 43,429 | 3,100 | 3,098 |
 
 Cumulative (each path once): 7,268 bytes, 7,262 chars over `.stdd/PI-snippet.md`, `.agents/skills/stdd-implement/SKILL.md`, `.agents/skills/stdd-finish-change/SKILL.md`.

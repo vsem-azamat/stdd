@@ -3,7 +3,7 @@
 	"version": "0.13.0",
 	"files": {
 		".stdd/method.md": "sha256:06682e95c2f3ad87b4678799a4cbf06786f212deeecc05f31e49323950a2326b",
-		".stdd/reference/commands.md": "sha256:74e5a46e01c78ede951b19a30102aa5425a95b7b3a33cd2d80e3bb0fda9b21f5",
+		".stdd/reference/commands.md": "sha256:21df8b2d722a528f36e5355bd6c71139e21e2f269d92c5ae15857ced690ba40b",
 		".stdd/reference/generated-state.md": "sha256:76903c27c159678a5e660e77b3ae41a261c43a09547df1efedd07601cbfba251",
 		".stdd/reference/integration.md": "sha256:ea918f53fc2e8839f3dcfb822f508dd5e1e450ad9324cf4f6800a4ba0b9ff7f2",
 		".stdd/playbooks/delegate-slice.md": "sha256:81d8ab36a6f4da622dd308e06f750ecf158ab4267ea8cdfefbb71469c848d882",

@@ -891,3 +891,10 @@ test("every runtime export of the SDK is declared in index.d.ts", async () => {
 		);
 	}
 });
+
+test("a red recorded without the implementation leaves nothing to implement", () => {
+	const red = { event: "red", exit: 1, genuine: "yes", cmd: "node --test", snapshot: "same" };
+	assert.equal(deriveLoopState([red], "same").loop.impl.done, false);
+	const stripped = { ...red, mode: "without-implementation" };
+	assert.equal(deriveLoopState([stripped], "same").loop.impl.done, true);
+});

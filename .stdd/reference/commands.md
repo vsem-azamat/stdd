@@ -211,7 +211,8 @@ classified `genuine: "no"` never closes red. The latest docs decision is
 cross-checked: `updated-first` must still name docs in the current diff, while
 `checked` and `not-applicable` are contradicted by a canonical-doc change;
 missing checked paths also stale the decision. Implementation is observed only
-when the checkout changes after the red snapshot. A passing verify becomes
+when the checkout changes after the red snapshot, or at once when the red came
+from `--without-impl`, which removed an existing one. A passing verify becomes
 stale after any later checkout change. Older ledger events without snapshots
 remain readable but are explicitly reported as legacy evidence.
 
