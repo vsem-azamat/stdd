@@ -986,9 +986,13 @@ let resultRead = false;
 let snapshotRead = false;
 let changed = false;
 
+const originalOpen = fs.openSync;
+fs.openSync = function (target, ...args) {
+  if (String(target) === resultPath) resultRead = true;
+  return originalOpen.call(this, target, ...args);
+};
 fs.readFileSync = function (target, ...args) {
   const value = originalRead.call(this, target, ...args);
-  if (String(target) === resultPath) resultRead = true;
   if (resultRead && String(target) === planPath) snapshotRead = true;
   return value;
 };
@@ -4006,8 +4010,8 @@ test("review result reports the cleanup winner after its open request brief disa
 const resultPath = ${JSON.stringify(resultPath)};
 const ready = ${JSON.stringify(ready)};
 const release = ${JSON.stringify(release)};
-const originalRead = fs.readFileSync;
-fs.readFileSync = function (candidate, ...args) {
+const originalOpen = fs.openSync;
+fs.openSync = function (candidate, ...args) {
   if (String(candidate) === resultPath) {
     fs.writeFileSync(ready, "ready");
     const deadline = Date.now() + 5000;
@@ -4016,7 +4020,7 @@ fs.readFileSync = function (candidate, ...args) {
     }
     if (!fs.existsSync(release)) throw new Error("timed out waiting for concurrent cleanup");
   }
-  return originalRead.call(this, candidate, ...args);
+  return originalOpen.call(this, candidate, ...args);
 };
 `,
 	);
@@ -4564,9 +4568,13 @@ import { spawnSync } from "node:child_process";
 const originalRead = fs.readFileSync;
 let resultRead = false;
 let switched = false;
+const originalOpen = fs.openSync;
+fs.openSync = function (target, ...args) {
+  if (String(target) === ${JSON.stringify(resultPath)}) resultRead = true;
+  return originalOpen.call(this, target, ...args);
+};
 fs.readFileSync = function (target, ...args) {
   const value = originalRead.call(this, target, ...args);
-  if (String(target) === ${JSON.stringify(resultPath)}) resultRead = true;
   if (resultRead && !switched && String(target) === ${JSON.stringify(planPath)}) {
     switched = true;
     const env = { ...process.env };
