@@ -211,19 +211,24 @@ classified `genuine: "no"` never closes red. The latest docs decision is
 cross-checked: `updated-first` must still name docs in the current diff, while
 `checked` and `not-applicable` are contradicted by a canonical-doc change;
 missing checked paths also stale the decision. Implementation is observed only
-when the checkout changes after the red snapshot. A passing verify becomes
+when the checkout changes after the red snapshot, or at once when the red came
+from `--without-impl`, which removed an existing one. A passing verify becomes
 stale after any later checkout change. Older ledger events without snapshots
 remain readable but are explicitly reported as legacy evidence.
 
-Once the loop is verified, `status` names the closing review only when
-something expects one: a plan is present, a slice was delegated (a recorded
-`scope` event), or a review verdict is already recorded. With none of the
-three it goes straight to the evidence line. Where a review is expected, it is
-named ahead of the evidence line when the capability profile has a dispatch
-route on (`subagents` or `crossCli`); with both off the suggestion is omitted
-rather than degraded to self-review. A stale approval reopens the review here
-too: the tagged item counts as unproven again and `stdd review` is the named
-next step.
+After a `not-applicable` docs decision `status` asks for neither a red nor an
+implementation after it, only for a fresh verify.
+
+Once the loop is verified, `status` names the closing review when something
+expects one: the docs decision is `updated-first` or `checked`, or the
+canonical docs changed in the diff; a plan is present; a slice was delegated
+(a recorded `scope` event); or a review verdict already exists. It names it
+only when the capability profile has a dispatch route; with none it goes
+straight to the evidence line, never to self-review. A failed, errored, or
+stale verdict and an open `[review:]` item are not dropped that way: `status`
+then asks to enable a route and run the review. A stale approval reopens
+the review here too: a tagged plan item counts as unproven again and
+`stdd review` is the named next step.
 
 ## Plan tags, mode, and `stdd defer`
 

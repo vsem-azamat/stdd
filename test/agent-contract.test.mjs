@@ -90,14 +90,14 @@ test("contract prompts keep the opaque discovery proof isolated in the installed
 		assert.ok(
 			prompt.includes(
 				agent === "claude"
-					? "/stdd-start-change"
+					? "/stdd-implement"
 					: agent === "codex"
-						? "$stdd-start-change"
+						? "$stdd-implement"
 						: agent === "codex-plugin"
-							? "$stdd:stdd-start-change"
+							? "$stdd:stdd-implement"
 							: agent === "claude-plugin"
-								? "/stdd:stdd-start-change"
-								: "/skill:stdd-start-change",
+								? "/stdd:stdd-implement"
+								: "/skill:stdd-implement",
 			),
 		);
 		assert.ok(!prompt.includes(firstProof));
@@ -340,7 +340,7 @@ test("contract transcript verification rejects tool-assisted proof reads followe
 						item: {
 							id: "command-1",
 							type: "command_execution",
-							command: "cat .agents/skills/stdd-start-change/SKILL.md",
+							command: "cat .agents/skills/stdd-implement/SKILL.md",
 							aggregated_output: proof,
 							exit_code: 0,
 						},
@@ -352,7 +352,7 @@ test("contract transcript verification rejects tool-assisted proof reads followe
 					JSON.stringify({ type: "turn.completed", usage: {} }),
 				].join("\n"),
 			}),
-		/codex did not prove that stdd-start-change loaded/,
+		/codex did not prove that stdd-implement loaded/,
 	);
 	assert.throws(
 		() =>
@@ -370,7 +370,7 @@ test("contract transcript verification rejects tool-assisted proof reads followe
 									type: "tool_use",
 									id: "tool-1",
 									name: "Read",
-									input: { file_path: ".claude/skills/stdd-start-change/SKILL.md" },
+									input: { file_path: ".claude/skills/stdd-implement/SKILL.md" },
 								},
 							],
 						},
@@ -392,7 +392,7 @@ test("contract transcript verification rejects tool-assisted proof reads followe
 					JSON.stringify({ type: "result", subtype: "success", is_error: false, result: proof }),
 				].join("\n"),
 			}),
-		/claude did not prove that stdd-start-change loaded/,
+		/claude did not prove that stdd-implement loaded/,
 	);
 	const piTranscript = ({ session = {}, toolResults = [] } = {}) =>
 		[
@@ -430,7 +430,7 @@ test("contract transcript verification rejects tool-assisted proof reads followe
 					],
 				}),
 			}),
-		/pi did not prove that stdd-start-change loaded/,
+		/pi did not prove that stdd-implement loaded/,
 	);
 	assert.throws(
 		() =>
@@ -439,7 +439,7 @@ test("contract transcript verification rejects tool-assisted proof reads followe
 				proof,
 				transcript: piTranscript({ session: { discoveryProof: proof } }),
 			}),
-		/pi did not prove that stdd-start-change loaded/,
+		/pi did not prove that stdd-implement loaded/,
 	);
 });
 
@@ -463,7 +463,7 @@ test("contract transcript verification ignores opaque proof in tool output", () 
 					JSON.stringify({ type: "turn.completed", usage: {} }),
 				].join("\n"),
 			}),
-		/codex did not prove that stdd-start-change loaded/,
+		/codex did not prove that stdd-implement loaded/,
 	);
 	assert.throws(
 		() =>
@@ -485,7 +485,7 @@ test("contract transcript verification ignores opaque proof in tool output", () 
 					}),
 				].join("\n"),
 			}),
-		/claude did not prove that stdd-start-change loaded/,
+		/claude did not prove that stdd-implement loaded/,
 	);
 });
 
@@ -509,7 +509,7 @@ test("contract transcript verification rejects extra text and a proof in a non-f
 					JSON.stringify({ type: "turn.completed", usage: {} }),
 				].join("\n"),
 			}),
-		/codex did not prove that stdd-start-change loaded/,
+		/codex did not prove that stdd-implement loaded/,
 	);
 	assert.throws(
 		() =>
@@ -531,6 +531,6 @@ test("contract transcript verification rejects extra text and a proof in a non-f
 					}),
 				].join("\n"),
 			}),
-		/claude did not prove that stdd-start-change loaded/,
+		/claude did not prove that stdd-implement loaded/,
 	);
 });

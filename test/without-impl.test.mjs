@@ -167,6 +167,8 @@ test("red --without-impl strips the implementation, keeps tests and docs, and re
 		assert.match(res.stderr, new RegExp(`^\\s*${stripped.replaceAll(".", "\\.")}$`, "m"));
 	}
 	assert.match(res.stderr, /restored/i);
+	const status = await run(["status", "--local"], { cwd: dir });
+	assert.match(status.stdout, /impl ✓ \(the recorded red ran with it removed\)/);
 
 	const [event] = readLedger(dir);
 	assert.equal(event.event, "red");

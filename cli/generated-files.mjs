@@ -1690,6 +1690,7 @@ export function scanGeneratedDrift(targetDir, config) {
 					stamp: STAMP,
 					npmRunner: automationRunner,
 					crossCli: config.capabilities.crossCli,
+					dispatch: config.capabilities.subagents || config.capabilities.crossCli,
 					projectLogEnabled: config.projectLog.enabled,
 				}),
 			);

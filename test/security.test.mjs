@@ -84,8 +84,8 @@ test("init rejects forged manifest ownership before changing any target bytes", 
 		".stdd/config.json",
 		".stdd/playbooks/local.md",
 		".stdd/playbooks/local/deploy.md",
-		".claude/skills/stdd-debugging/README.md",
-		".claude/skills-near/stdd-debugging/SKILL.md",
+		".claude/skills/stdd-implement/README.md",
+		".claude/skills-near/stdd-implement/SKILL.md",
 		".github/workflows/stdd.yml.bak",
 	]) {
 		const root = tmpRoot();
@@ -164,8 +164,8 @@ test("init rejects an invalid manifest hash before cleanup or republishing", asy
 	assert.equal((await run(["init", dir, "--tools", "codex"])).code, 0);
 	const manifestPath = path.join(dir, ".stdd", "manifest.json");
 	const methodPath = path.join(dir, ".stdd", "method.md");
-	const codexSkillPath = path.join(dir, ".agents", "skills", "stdd-planning", "SKILL.md");
-	const claudeSkillPath = path.join(dir, ".claude", "skills", "stdd-planning", "SKILL.md");
+	const codexSkillPath = path.join(dir, ".agents", "skills", "stdd-implement", "SKILL.md");
+	const claudeSkillPath = path.join(dir, ".claude", "skills", "stdd-implement", "SKILL.md");
 	const methodBefore = fs.readFileSync(methodPath, "utf8");
 	const codexSkillBefore = fs.readFileSync(codexSkillPath, "utf8");
 	const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -188,15 +188,21 @@ test("init and configure preserve non-regular former outputs during cleanup", as
 			"init",
 			async (dir) => {
 				await run(["init", dir, "--tools", "codex"]);
-				return path.join(dir, ".agents", "skills", "stdd-worktrees", "SKILL.md");
+				return path.join(dir, ".agents", "skills", "stdd-implement", "SKILL.md");
 			},
 			["init", "--tools", "claude"],
 		],
 		[
 			"configure",
 			async (dir) => {
+				const local = path.join(dir, ".stdd", "playbooks", "local");
+				fs.mkdirSync(local, { recursive: true });
+				fs.writeFileSync(
+					path.join(local, "isolation.md"),
+					"---\nname: acme-isolation\ndescription: Isolation\nrequires: worktrees\n---\n\nBody.\n",
+				);
 				await run(["init", dir, "--tools", "claude"]);
-				return path.join(dir, ".claude", "skills", "stdd-worktrees", "SKILL.md");
+				return path.join(dir, ".claude", "skills", "acme-isolation", "SKILL.md");
 			},
 			["configure", "--capabilities", "subagents,crossCli", "--review-via", "codex"],
 		],

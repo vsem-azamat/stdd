@@ -119,7 +119,7 @@ function runRepoContractInDir(agent, dir) {
 		dir,
 		agent === "claude" ? ".claude" : ".agents",
 		"skills",
-		"stdd-start-change",
+		"stdd-implement",
 		"SKILL.md",
 	);
 	const proof = installContractProbe(skillPath);
@@ -248,7 +248,7 @@ function runClaudePluginContract() {
 		);
 		installCaptureCli(packagedPlugin, capturePath);
 		const proof = installContractProbe(
-			path.join(packagedPlugin, "skills", "stdd-start-change", "SKILL.md"),
+			path.join(packagedPlugin, "skills", "stdd-implement", "SKILL.md"),
 		);
 		seedClaudeAuth(claudeHome);
 		const env = { ...process.env, CLAUDE_CONFIG_DIR: claudeHome };
@@ -324,7 +324,7 @@ function runPiPluginContract({ adopted = false } = {}) {
 		// bundle's would mean the losing copy was loaded. It is written before the
 		// fixture commit so the repository still ends the run clean.
 		const repositoryProof = adopted
-			? installContractProbe(path.join(dir, ".agents", "skills", "stdd-start-change", "SKILL.md"))
+			? installContractProbe(path.join(dir, ".agents", "skills", "stdd-implement", "SKILL.md"))
 			: null;
 		fs.writeFileSync(path.join(dir, "README.md"), "# Plugin contract fixture\n");
 		git(dir, "add", ".");
@@ -332,7 +332,7 @@ function runPiPluginContract({ adopted = false } = {}) {
 		fs.cpSync(PLUGIN_ROOT, packagedPlugin, { recursive: true });
 		installCaptureCli(packagedPlugin, capturePath, PI_LIFECYCLE_PROBE);
 		const bundleProof = installContractProbe(
-			path.join(packagedPlugin, "skills", "stdd-start-change", "SKILL.md"),
+			path.join(packagedPlugin, "skills", "stdd-implement", "SKILL.md"),
 		);
 		const proof = repositoryProof ?? bundleProof;
 		seedPiAuth(piHome);
@@ -401,7 +401,7 @@ function runCodexPluginContract() {
 		);
 		installCaptureCli(packagedPlugin, capturePath);
 		const proof = installContractProbe(
-			path.join(packagedPlugin, "skills", "stdd-start-change", "SKILL.md"),
+			path.join(packagedPlugin, "skills", "stdd-implement", "SKILL.md"),
 		);
 		seedCodexAuth(codexHome);
 		const env = { ...process.env, CODEX_HOME: codexHome };

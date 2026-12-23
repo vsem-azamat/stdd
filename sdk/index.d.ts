@@ -91,6 +91,8 @@ export function renderAgentInstructions(input: {
 	stamp: string;
 	npmRunner: string;
 	crossCli: boolean;
+	/** Whether the profile can dispatch a reviewer; `false` leaves the review step out. Default `true`. */
+	dispatch?: boolean;
 	projectLogEnabled?: boolean;
 }): string;
 export function assertSkillName(name: string, label?: string): string;

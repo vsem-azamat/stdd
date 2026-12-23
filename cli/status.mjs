@@ -236,13 +236,12 @@ export function status(cwd, asJson, localOnly = false) {
 		: `enable a compatible review capability/route, then run ${reviewInvocation}${
 				reviewBudgetSpent ? " deliberately" : " again"
 			}`;
-	// The closing review rides on coordination — a plan that ordered the work, or
-	// a slice handed to a worker whose code the orchestrator never watched being
-	// written. A single slice coordinates nothing, claims no review, and is owed
-	// none, so nothing is named. Expectation and completion are separate
-	// questions: reading a missing plan as an unfinished review is what made
-	// `status` ask after every verified loop, whatever the change's size.
-	const reviewExpected = Boolean(latestReview) || plan.present || Boolean(scopeEvent);
+	// A change in behaviour gets one independent review of the finished diff. An
+	// implementation-only change is asked for none unless a plan or a delegated
+	// slice coordinated it. Expectation and completion are separate questions.
+	const implementationOnly = docsEventDone && docsEvent.decision === "not-applicable";
+	const reviewExpected =
+		Boolean(latestReview) || plan.present || Boolean(scopeEvent) || !implementationOnly;
 	const recordedReviewSatisfied = latestReview?.verdict === "approved" && !reviewStale;
 	// Once a ledger verdict exists it is authoritative; a checked legacy
 	// heuristic item must never hide a newer failed or stale review.
@@ -263,13 +262,13 @@ export function status(cwd, asJson, localOnly = false) {
 
 	let next;
 	if (pr.state === "open" && pr.checks.failure > 0) {
-		// a red required check on an open PR outranks everything — pr-green
-		next = `drive PR #${pr.number}'s required checks terminal-green (pr-green playbook)`;
+		// a red required check on an open PR outranks everything
+		next = `drive PR #${pr.number}'s required checks terminal-green (finish-change playbook)`;
 	} else if (!loop.docs.done) {
 		next = "make the docs decision: edit the canonical docs, or record `stdd docs <decision>`";
-	} else if (!loop.red.done) {
+	} else if (!loop.red.done && !implementationOnly) {
 		next = "write the failing test and record it via `stdd red -- <cmd>`";
-	} else if (!loop.impl.done) {
+	} else if (!loop.impl.done && !implementationOnly) {
 		next = "implement until the red test passes";
 	} else if (!loop.verify.done) {
 		next = "run the narrowest verify lane via `stdd verify -- <cmd>`";
@@ -299,13 +298,13 @@ export function status(cwd, asJson, localOnly = false) {
 		// plan whose own review item is checked is not asked twice
 		const review =
 			!reviewSatisfied && canReview
-				? "dispatch a fresh reviewer over the diff (delegate-slice playbook), then "
+				? "dispatch a fresh reviewer over the diff (finish-change playbook), then "
 				: "";
 		next = scopeEvent
 			? `run \`stdd scope\` (slice postflight), then ${review}draft the evidence line via \`stdd evidence\` and open the PR`
 			: `${review}draft the evidence line via \`stdd evidence\`, then open the PR`;
 	} else if (pr.state === "open" && (pr.checks.failure > 0 || pr.checks.pending > 0)) {
-		next = `drive PR #${pr.number}'s required checks terminal-green (pr-green playbook)`;
+		next = `drive PR #${pr.number}'s required checks terminal-green (finish-change playbook)`;
 	} else if (pr.state === "open") {
 		next = `PR #${pr.number} checks are green — done pending review and merge`;
 	} else {
@@ -355,7 +354,9 @@ export function status(cwd, asJson, localOnly = false) {
 		? ` (genuine: ${redEvent.genuine}, exit ${redEvent.exit}: ${escapeNonPrintableSingleLine(redEvent.cmd)}${redLegacy ? "; legacy evidence" : redEvent.workerId ? "; imported worker evidence" : ""})`
 		: " — no red recorded";
 	const implDetail = loop.impl.done
-		? " (checkout changed after the recorded red)"
+		? redEvent.mode === "without-implementation"
+			? " (the recorded red ran with it removed)"
+			: " (checkout changed after the recorded red)"
 		: redEvent
 			? " — no checkout change after the recorded red"
 			: " — waiting for red";

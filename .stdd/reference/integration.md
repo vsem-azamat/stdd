@@ -138,9 +138,9 @@ implicitly. Init maintains the same short invariant block in `CLAUDE.md`,
 between the same managed markers, and saves it as
 `.stdd/CLAUDE-snippet.md`. `AGENTS.md` and `CLAUDE.md` stay user-owned and
 are never manifest-tracked; the generated snippets and native skills are
-manifest-tracked. The full method is never injected into every prompt:
-always-on files point to `.stdd/method.md`, while skills load their detailed
-workflow only when used.
+manifest-tracked. The always-on section carries the working rules themselves,
+so no session has to read the method before a change; skills load the details
+of their phase only when used.
 
 A repository that keeps one instruction file for Claude Code and Codex opts in
 with `stdd init --tools claude,codex --claude-instructions agents-md`. Claude
@@ -152,8 +152,8 @@ Source: https://code.claude.com/docs/en/memory ("AGENTS.md"). In this mode:
 
 - Claude's managed section lives in `AGENTS.md`; init never creates
   `CLAUDE.md` and does not generate `.stdd/CLAUDE-snippet.md`.
-- With `codex` selected, the one section names both forms of each routing
-  skill (`$stdd-start-change` and `/stdd-start-change`).
+- With `codex` selected, the one section names both forms of each named
+  skill (`$stdd-implement` and `/stdd-implement`).
   `.stdd/AGENTS-snippet.md` holds the section that was written; with only
   `claude` selected it carries Claude's form alone.
 - Each of `CLAUDE.md`, `.claude/CLAUDE.md` and `CLAUDE.local.md` that exists
@@ -200,20 +200,18 @@ For Pi (`--tools pi`), init uses the Agent Skills standard registry at
 `.agents/skills/<name>/SKILL.md`, which Pi discovers natively and invokes as
 `/skill:<name>`. That output is byte-identical to Codex's skill files, so a
 repository selecting both hosts has one shared generated copy rather than
-duplicate skill names. Pi's short router lives in `.pi/APPEND_SYSTEM.md`, not
+duplicate skill names. Pi's section lives in `.pi/APPEND_SYSTEM.md`, not
 `AGENTS.md`: this keeps Pi's `/skill:` syntax from overwriting Codex's `$`
 syntax when both hosts are selected. The append-system file is user-owned;
 init maintains only its marked STDD section and saves the generated source as
 `.stdd/PI-snippet.md`.
 
-Every host's managed instructions expose five mandatory routes in native
-syntax: Investigation and Brainstorming are direct read-only routes, Start
-Change is the explicit boundary for persisted or repository-changing action,
-and Implement and Finish Change execute and close that action. The router may
-sequence Investigation → Brainstorming only when unknown current facts
-materially affect future design. It never sends read-only work through Start
-Change or treats ordinary code and docs reading during Brainstorming as a
-separate Investigation.
+Every host's managed instructions carry the same text: the steps of a change
+in behaviour, the changes that need no red, runtime effects, the policy
+command, and the two skills that hold the details, in native syntax. Without
+`subagents` and `crossCli` the review step is left out. The section prescribes
+no way to plan, debug, or explore, and questions and discussion need neither a
+task nor a skill.
 
 ## Adoption modes and the universal bundle
 
@@ -222,7 +220,7 @@ universal STDD bundle once through Codex, Claude Code, or Pi and changes no
 repository; its lazy skills remain available, while lifecycle integrations stay
 dormant outside a checkout containing `.stdd/`.
 **Shared repository contract** use runs `init` once and commits `.stdd/`, native
-agent routing, and repository policy. **Enforced contract** use explicitly adds
+agent instructions, and repository policy. **Enforced contract** use explicitly adds
 repository-owned hooks, or the two CI commands below to a job the repository
 owns; `init` never creates CI, and CI reads checkout and review-request facts
 rather than the private ledger or agent state.
@@ -282,16 +280,15 @@ playbooks with the same frontmatter contract (`name`, `description`,
 `when`, optional `requires`), owned by the repository and never
 overwritten by `stdd init`. They compile through the same pipeline as
 the kit's playbooks — capability blocks included — into each selected host's
-native skill registry. Always-on AGENTS/CLAUDE blocks remain a fixed, minimal
-router: they name the method, the project-local runner, and `.stdd/policy.md`,
-and do not enumerate either kit or project skills. A local recipe that
+native skill registry. Always-on AGENTS/CLAUDE blocks stay fixed and short:
+they carry the working rules, the project-local runner, and
+`stdd policy show`, and do not enumerate project skills. A local recipe that
 reuses a kit playbook's `name` replaces it: project knowledge outranks the kit.
 Local recipe names must otherwise be unique; init rejects duplicates before
 writing generated state and names both conflicting source files.
-The five skills named by that router (`stdd-investigation`,
-`stdd-brainstorming`, `stdd-start-change`, `stdd-implement`, and
-`stdd-finish-change`) are mandatory; init rejects a profile or local override
-that would make one inactive. Other inactive local overrides still shadow
+The two skills that section names (`stdd-implement` and `stdd-finish-change`)
+are mandatory; init rejects a profile or local override that would make one
+inactive. Other inactive local overrides still shadow
 their kit playbook intentionally.
 
 ## CI

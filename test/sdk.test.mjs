@@ -463,33 +463,28 @@ test("task derivation safely snapshots hostile event and array proxies", () => {
 	assert.equal(deriveTaskState(revokedEvents.proxy).state, "invalid");
 });
 
-test("mandatory routing exposes direct read-only routes and an explicit action boundary", () => {
-	assert.deepEqual(MANDATORY_ROUTING_SKILLS, [
-		"stdd-investigation",
-		"stdd-brainstorming",
-		"stdd-start-change",
-		"stdd-implement",
-		"stdd-finish-change",
-	]);
+test("the always-on section carries the loop and names only the two mandatory skills", () => {
+	assert.deepEqual(MANDATORY_ROUTING_SKILLS, ["stdd-implement", "stdd-finish-change"]);
+	const input = { stamp: "generated", npmRunner: "stdd", crossCli: false };
 	for (const [adapter, prefix] of [
 		["claude", "/"],
 		["codex", "$"],
 		["pi", "/skill:"],
 	]) {
-		const rendered = renderAgentInstructions({
-			adapter,
-			stamp: "generated",
-			npmRunner: "stdd",
-			crossCli: false,
-		});
-		assert.match(rendered, new RegExp(`${prefix.replace(/[/$]/g, "\\$&")}stdd-investigation`));
-		assert.match(rendered, new RegExp(`${prefix.replace(/[/$]/g, "\\$&")}stdd-brainstorming`));
-		assert.match(rendered, /Investigation.*Brainstorming/s);
-		assert.match(rendered, /unknown current facts materially affect future design/i);
-		assert.match(rendered, /Start Change.*explicit intent.*persist.*modify the repository/is);
-		assert.match(rendered, /hypothetical plan.*Brainstorming/i);
-		assert.doesNotMatch(rendered, /Before any repository change[\s\S]*investigation/i);
+		const rendered = renderAgentInstructions({ ...input, adapter });
+		const named = [...rendered.matchAll(/`([^`\s]*)(stdd-[a-z-]+)`/g)].map((m) => [m[1], m[2]]);
+		assert.deepEqual(named, [
+			[prefix, "stdd-implement"],
+			[prefix, "stdd-finish-change"],
+		]);
+		assert.match(rendered, /one independent review of the finished diff/);
 	}
+	const alone = renderAgentInstructions({ ...input, adapter: "claude", dispatch: false });
+	assert.doesNotMatch(alone, /review/);
+	assert.throws(
+		() => renderAgentInstructions({ ...input, adapter: "claude", dispatch: "no" }),
+		/dispatch must be a boolean/,
+	);
 });
 
 test("public adapter helpers render host syntax without forking workflow content", () => {
@@ -521,10 +516,10 @@ test("public adapter helpers render host syntax without forking workflow content
 		npmRunner: "stdd",
 		crossCli: false,
 	});
-	assert.match(claude, /\/stdd-start-change/);
-	assert.match(codex, /\$stdd-start-change/);
-	assert.match(pi, /\/skill:stdd-start-change/);
-	assert.match(codex, /Before any repository change/);
+	assert.match(claude, /\/stdd-implement/);
+	assert.match(codex, /\$stdd-implement/);
+	assert.match(pi, /\/skill:stdd-implement/);
+	assert.match(codex, /When asked to change it, open a task/);
 	assert.match(codex, /Do not search the project log/);
 	// The router is the only text every session sees without loading a skill,
 	// so the policy surface has to be named there or it is never found.
@@ -535,7 +530,7 @@ test("public adapter helpers render host syntax without forking workflow content
 	]) {
 		assert.match(rendered, /`stdd policy show`/, `${host} router names the enforcing read`);
 		assert.match(rendered, /`\.stdd\/policy\.md`/, `${host} router names the raw file it distrusts`);
-		assert.match(rendered, /`## Permissions`/, `${host} router names what grants authority`);
+		assert.match(rendered, /each with a\s+condition to verify first/, `${host} names the condition`);
 	}
 	const strictCurrentState = renderAgentInstructions({
 		adapter: "codex",
@@ -633,7 +628,7 @@ test("custom agent adapters compose with the public instruction renderer", () =>
 		npmRunner: "npm exec --offline --package=@stdd/cli@1.2.3 -- stdd",
 		crossCli: false,
 	});
-	assert.match(rendered, /`!stdd-start-change`/);
+	assert.match(rendered, /`!stdd-implement`/);
 	for (const invalid of [
 		{ adapter, stamp: "", npmRunner: "stdd", crossCli: false },
 		{ adapter, stamp: "generated", npmRunner: "", crossCli: false },
@@ -895,4 +890,11 @@ test("every runtime export of the SDK is declared in index.d.ts", async () => {
 			`${name} is exported at runtime but not declared`,
 		);
 	}
+});
+
+test("a red recorded without the implementation leaves nothing to implement", () => {
+	const red = { event: "red", exit: 1, genuine: "yes", cmd: "node --test", snapshot: "same" };
+	assert.equal(deriveLoopState([red], "same").loop.impl.done, false);
+	const stripped = { ...red, mode: "without-implementation" };
+	assert.equal(deriveLoopState([stripped], "same").loop.impl.done, true);
 });

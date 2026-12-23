@@ -6,14 +6,11 @@ runs the adapters; re-run it after upgrading stdd to refresh the output.
 
 ## Common output
 
-Every host receives the same five-route always-on contract. Investigation
-answers current-state factual or diagnostic questions directly, Brainstorming
-explores opinions and future or hypothetical behavior directly, and only
-explicit intent to persist or modify the repository enters Start Change.
-Implement and Finish Change execute and close that action. Unknown current
-facts may cause Investigation → Brainstorming; ordinary docs or code reading
-inside Brainstorming does not. The renderer preserves host-native invocation
-syntax: Claude `/name`, Codex `$name`, and Pi `/skill:name`.
+Every host receives the same always-on section: the working rules of the loop,
+the exceptions, the policy command, and the two skills that hold the details,
+`stdd-implement` and `stdd-finish-change`. The renderer preserves host-native
+invocation syntax: Claude `/name`, Codex `$name`, and Pi `/skill:name`. A
+profile without a dispatch route gets the section without the review rule.
 
 Every init installs `.stdd/` into the target repo:
 
@@ -55,7 +52,7 @@ description is the only always-visible routing surface — a trigger
 condition that lives only in the body is invisible at the moment the
 agent picks its next action. The body is the playbook body. Skills are
 self-contained copies — regenerate, never hand-edit. A short managed block in
-`CLAUDE.md` carries only always-on invariants and points to the method; its
+`CLAUDE.md` carries the working rules; its
 generated source is `.stdd/CLAUDE-snippet.md`.
 
 With `--claude-instructions agents-md` the managed block lives in `AGENTS.md`
@@ -84,7 +81,7 @@ files with Codex. Both hosts resolve the cross-CLI reviewer token to Claude and
 therefore produce byte-identical skills; selecting both does not create a
 duplicate registry. Pi exposes them as `/skill:<name>`.
 
-Pi's always-on router is different and stays host-local:
+Pi's always-on section is different and stays host-local:
 `.pi/APPEND_SYSTEM.md` carries the managed STDD section with `/skill:` routing,
 while `.stdd/PI-snippet.md` is its generated source. Using Pi's append-system
 file avoids a last-writer-wins conflict with Codex's managed `AGENTS.md`
@@ -141,7 +138,7 @@ without any dispatch route removes the `[review:]` tag and every review
 command — it never substitutes a manual self-review.
 
 The profile-agnostic universal bundle is built with the conservative default
-capabilities (`subagents` on, `crossCli` off). Its planning skill names
+capabilities (`subagents` on, `crossCli` off). Its finish-change skill names
 `--via subagent`; it never names a cross-CLI reviewer, emits a renderer token,
 or falls back to manual self-review.
 
@@ -174,13 +171,13 @@ fail-open and never forward arbitrary child output.
 
 ## Design rules for adapters
 
-- The five direct/action routes are mandatory and stay semantically identical
-  across hosts; only their invocation syntax changes.
+- The always-on section is semantically identical across hosts; only the
+  invocation syntax changes.
 - Idle lifecycle output is neutral: discussion and read-only work do not need a
   task, and generated hooks do not prime agents to create one.
 - One source of truth: adapters copy or point, never fork playbook content.
-- Always-on instructions contain invariants and routing only; detailed
-  workflows live in lazy skills.
+- Always-on instructions contain the working rules only; details live in lazy
+  skills. Neither prescribes how to plan, debug, or explore.
 - No agent-specific incantations inside `playbooks/` — if an agent needs
   special framing, that framing lives in the adapter.
 - Provider YAML owns transport, never method semantics.

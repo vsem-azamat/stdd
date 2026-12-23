@@ -525,7 +525,10 @@ export async function init(targetDir, opts) {
 		(capabilitiesList && (capabilities.crossCli || capabilities.subagents)
 			? recommendedReviewVia(tools, capabilities)
 			: null);
-	const agentNeutralReviewVia = reviewVia ?? existingConfig.review.via;
+	const configuredReviewVia = reviewVia ?? existingConfig.review.via;
+	// the shared copy has no single reader, so "subagent" names no other CLI
+	const agentNeutralReviewVia =
+		configuredReviewVia === "subagent" ? "<claude|codex>" : configuredReviewVia;
 	// the Claude edit guard follows review.guardHook; a configure toggle
 	// re-wires it on its own, a session-hook run applies the current key
 	const reviewGuardHook = opts.reviewGuardHook ?? null;
@@ -600,6 +603,7 @@ export async function init(targetDir, opts) {
 			stamp: STAMP,
 			npmRunner: automationRunner,
 			crossCli: capabilities.crossCli,
+			dispatch: capabilities.subagents || capabilities.crossCli,
 			projectLogEnabled: existingConfig.projectLog.enabled,
 		}),
 	}));

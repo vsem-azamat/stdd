@@ -55,7 +55,7 @@ test("fresh claude+codex in agents-md mode: one AGENTS.md, no CLAUDE.md, doctor 
 	const manifest = manifestOf(dir);
 	assert.equal(manifest.targets.claudeInstructions, "agents-md");
 	assert.ok(!(".stdd/CLAUDE-snippet.md" in manifest.files));
-	assert.ok(exists(dir, ".claude/skills/stdd-start-change/SKILL.md"), "skills are unaffected");
+	assert.ok(exists(dir, ".claude/skills/stdd-implement/SKILL.md"), "skills are unaffected");
 	const doctor = await run(["doctor", dir]);
 	assert.equal(doctor.code, 0, doctor.stdout + doctor.stderr);
 	assert.doesNotMatch(doctor.stdout, /CLAUDE\.md is missing/);
@@ -193,9 +193,9 @@ test("switching back to claude-md restores the default layout", async () => {
 	const dir = repo();
 	ok(await run(["init", dir, "--tools", "claude,codex", ...AGENTS_MD]));
 	ok(await run(["init", dir, "--tools", "claude,codex", "--claude-instructions", "claude-md"]));
-	assert.match(read(dir, "CLAUDE.md"), /`\/stdd-start-change`/);
+	assert.match(read(dir, "CLAUDE.md"), /`\/stdd-implement`/);
 	const agents = read(dir, "AGENTS.md");
-	assert.match(agents, /`\$stdd-start-change`/);
+	assert.match(agents, /`\$stdd-implement`/);
 	assert.ok(!agents.includes("`/stdd-"));
 	assert.equal(manifestOf(dir).targets.claudeInstructions, undefined);
 	assert.ok(exists(dir, ".stdd/CLAUDE-snippet.md"));
@@ -207,13 +207,13 @@ test("switching back to claude-md restores the default layout", async () => {
 	ok(await run(["init", solo, "--tools", "claude", "--claude-instructions", "claude-md"]));
 	assert.ok(!exists(solo, "AGENTS.md"), "section-only AGENTS.md is retired");
 	assert.ok(!exists(solo, ".stdd/AGENTS-snippet.md"));
-	assert.match(read(solo, "CLAUDE.md"), /`\/stdd-start-change`/);
+	assert.match(read(solo, "CLAUDE.md"), /`\/stdd-implement`/);
 });
 
 test("pi is unaffected in agents-md mode", async () => {
 	const dir = repo();
 	ok(await run(["init", dir, "--tools", "claude,codex,pi", ...AGENTS_MD]));
-	assert.match(read(dir, ".pi/APPEND_SYSTEM.md"), /`\/skill:stdd-start-change`/);
+	assert.match(read(dir, ".pi/APPEND_SYSTEM.md"), /`\/skill:stdd-implement`/);
 	const doctor = await run(["doctor", dir]);
 	assert.equal(doctor.code, 0, doctor.stdout + doctor.stderr);
 });

@@ -1,6 +1,6 @@
-// The reading on the start → implement → finish path is part of the kit's
-// contract: the always-on block and the method stay small, phase detail lives
-// in the playbooks and reference documents the phase routes to, every path a
+// The reading on the implement → finish path is part of the kit's contract:
+// the always-on block stays small, no phase requires the method, phase detail
+// lives in the playbooks and the reference documents they name, every path a
 // generated file names resolves in a clean consumer install, and no route asks
 // a session to read everything. These tests pin that partition and the rules
 // the core must keep carrying, not a word count alone.
@@ -42,10 +42,10 @@ const installedText = (text) =>
 const WORKING_FILE =
 	/^\.stdd\/(ledger\.jsonl|plan\.md|worker\.json|cleanup-transaction\.json|(?:CLAUDE|AGENTS|PI)-snippet\.md)$|^\.stdd\/playbooks\/local\//;
 
-// Cumulative ceiling on the mandatory path, with headroom for wording edits
-// and well below the baseline commit's figure (48,104 bytes for claude).
+// Cumulative ceiling on the whole path, with headroom for wording edits; it was
+// 39,667 bytes for claude when a start-change skill required the method.
 // Moving prose into a required read does not count as savings.
-const CUMULATIVE_CEILING = 40_000;
+const CUMULATIVE_CEILING = 9_000;
 
 const report = measureAgentContext(ROOT, HOSTS);
 
@@ -112,19 +112,9 @@ test("directive detection covers read, open, load, and consult, and keeps condit
 	assert.deepEqual(kinds("Read `method/missing.md`."), {});
 });
 
-test("the required-read graph is one hop: start requires the method, the other phases require nothing", () => {
+test("no phase requires a further read", () => {
 	for (const host of report.hosts) {
 		const byPhase = new Map(host.phases.map((phase) => [phase.phase, phase]));
-		assert.deepEqual(
-			byPhase.get("start").required.map((file) => file.path),
-			[".stdd/method.md"],
-			`${host.host} start`,
-		);
-		assert.deepEqual(
-			byPhase.get("start").conditional,
-			[],
-			`${host.host} start has no conditional reads`,
-		);
 		for (const phase of ["implement", "finish"]) {
 			assert.deepEqual(byPhase.get(phase).required, [], `${host.host} ${phase}`);
 			assert.deepEqual(
@@ -135,7 +125,7 @@ test("the required-read graph is one hop: start requires the method, the other p
 		}
 		assert.ok(
 			host.cumulative.bytes < CUMULATIVE_CEILING,
-			`${host.host} reads ${host.cumulative.bytes} bytes across start → implement → finish; ceiling ${CUMULATIVE_CEILING}`,
+			`${host.host} reads ${host.cumulative.bytes} bytes across implement → finish; ceiling ${CUMULATIVE_CEILING}`,
 		);
 	}
 });
@@ -154,13 +144,12 @@ test("reference documents are routed to, never required, and never route back to
 	}
 	assert.match(read("playbooks/implement.md"), /`method\/reference-commands\.md`/);
 	assert.match(read("playbooks/finish-change.md"), /`method\/reference-commands\.md`/);
-	// Only start-change directs a read on the normal path, and only to the method.
 	for (const phase of PHASES) {
 		const body = read(`playbooks/${phase.skill.replace(/^stdd-/, "")}.md`);
 		const required = [...classifyDirectives(body, ROOT)]
 			.filter(([, kind]) => kind === "required")
 			.map(([p]) => p);
-		assert.deepEqual(required, phase.id === "start" ? [".stdd/method.md"] : [], phase.skill);
+		assert.deepEqual(required, [], phase.skill);
 	}
 });
 
@@ -303,8 +292,9 @@ test("the core keeps the rules the partition must not weaken", () => {
 	const method = read("method/README.md");
 	for (const rule of [
 		// routing and proportionality
-		/one slice/,
-		/Escalate as\s+soon as any of four things appears/,
+		/one independent review of\s+the finished diff/,
+		/planned, debugged, and split is the implementer's choice/,
+		/Intermediate steps are not reviewed/,
 		// docs-before-code and evidence
 		/that edit is the spec/i,
 		/Red before green/,

@@ -112,10 +112,13 @@ export function deriveLoopState(events, currentSnapshot, nonDocChanged = false) 
 			.at(-1) ?? null;
 	const redImported = Boolean(redEvent?.workerId);
 	const redLegacy = Boolean(redEvent && !redEvent.snapshot && !redImported);
+	// a red that stripped the implementation proves that one already exists
 	const implementationObserved = redEvent
-		? redImported || redLegacy
-			? nonDocChanged
-			: redEvent.snapshot !== currentSnapshot
+		? redEvent.mode === "without-implementation"
+			? true
+			: redImported || redLegacy
+				? nonDocChanged
+				: redEvent.snapshot !== currentSnapshot
 		: false;
 	const verifyStale = Boolean(
 		recordedVerify?.workerId ||
