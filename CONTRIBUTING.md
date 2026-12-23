@@ -118,8 +118,8 @@ Run the full local gate and merge the release-preparation PR before tagging.
 repository's generated entrypoints, which carry the version stamp and reflect
 this repository's capability profile. Re-run
 `node scripts/measure-agent-context.mjs . > docs/agent-context.md` after a
-version bump, a profile change, or any edit to the method, the three routing
-playbooks, or the snippet; `test/agent-context.test.mjs` fails until you do.
+version bump, a profile change, or any edit to the `implement` or
+`finish-change` playbook or the snippet; `test/agent-context.test.mjs` fails until you do.
 
 The README's proof image also carries a version stamp, because `stdd doctor`
 prints one. Re-run `node scripts/record-readme-transcript.mjs` as part of that

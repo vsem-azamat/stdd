@@ -111,10 +111,10 @@ npm install --save-dev --save-exact @stdd/cli
 
 ## The method in five rules
 
-1. **Classify first.** Current-state diagnosis and future-behavior exploration
-   are direct read-only workflows with no task. Explicit intent to persist or
-   modify the repository crosses into Start Change; behavior changes then pass
-   the full loop, while implementation-only changes skip the docs step.
+1. **Classify first.** Questions and discussion need no task. A request to
+   change the repository opens one: behavior changes pass the full loop, while
+   implementation-only changes skip the docs edit and the red. How the agent
+   plans, debugs, and splits the work is its own choice.
 2. **The docs edit is the spec.** Once behavior is agreed, missing or stale docs
    are updated before tests and production code, as the first reviewable unit.
    Throwaway exploration may happen earlier but is not implementation proof.
@@ -140,17 +140,12 @@ and the workflow runs the commands the diagram shows:
 
 | Workflow | Claude Code | Codex | Pi |
 | --- | --- | --- | --- |
-| Investigate current facts, read-only | `/stdd-investigation` | `$stdd-investigation` | `/skill:stdd-investigation` |
-| Explore future behavior, read-only | `/stdd-brainstorming` | `$stdd-brainstorming` | `/skill:stdd-brainstorming` |
-| Start/classify persisted or repository-changing action | `/stdd-start-change` | `$stdd-start-change` | `/skill:stdd-start-change` |
-| Execute docs/red/green/verify | `/stdd-implement` | `$stdd-implement` | `/skill:stdd-implement` |
+| Start a change and run docs/red/green/verify | `/stdd-implement` | `$stdd-implement` | `/skill:stdd-implement` |
 | Close review, PR, CI, runtime proof | `/stdd-finish-change` | `$stdd-finish-change` | `/skill:stdd-finish-change` |
+| Plan dependent parts, hand work to another session | `/stdd-delegate-slice` | `$stdd-delegate-slice` | `/skill:stdd-delegate-slice` |
 
-Investigation may lead into Brainstorming when unknown current facts materially
-affect a design. Reading docs or code during Brainstorming does not require that
-handoff. A hypothetical plan in chat stays read-only; Start Change begins only
-when the user chooses persistence or repository mutation. Always-on instruction
-files carry only invariants and routing; full workflows load on demand.
+The always-on section of `CLAUDE.md` or `AGENTS.md` carries the working rules in
+under 2 KB; a workflow loads only when the agent needs its details.
 
 ## Related work
 
@@ -161,7 +156,7 @@ delta discipline, drift detection, and init/update UX without the archive.
 
 **[Superpowers](https://github.com/obra/superpowers)** ships strong multi-agent
 process skills for brainstorming, planning, TDD, debugging, and delivery. stdd
-complements that behavior layer with repository-level evidence: diff-aware PR
+prescribes none of that and adds repository-level evidence: diff-aware PR
 checks, current-state canonical docs, durable loop facts, scope snapshots, and
 stale review invalidation.
 
@@ -225,7 +220,7 @@ All checks read `.stdd/config.json`, merged over built-in defaults:
 | `canonicalDocs` | Globs for the canonical docs tree; the temporal-phrase heuristic and evidence verification apply to these files |
 | `temporalPhrases` | Repository-language phrases heuristically flagged in canonical docs; code spans and fences are skipped |
 | `contentRules` | Repo-authored content lints — `{ name, files, forbid` and/or `require, message?, newFilesOnly? }` — enforced by `stdd check` |
-| `projectLog.enabled` | Whether the default non-canonical dated project log is permitted; `false` makes generated method/routing forbid it and makes `stdd check` reject tracked `docs/project/**` files |
+| `projectLog.enabled` | Whether the default non-canonical dated project log is permitted; `false` makes the generated method and instructions forbid it and makes `stdd check` reject tracked `docs/project/**` files |
 | `readiness.required` | `{ path, hint }` entries a fresh worktree needs before verification output can be trusted |
 | `capabilities` | Agent-environment profile (`subagents`, `crossCli`, `worktrees`); playbooks are compiled against it at init time |
 | `review.via` | Default closing-review route (`subagent`, `codex`, `claude`); a route the capability profile cannot dispatch is an error, never a silent fall-back to self-review |
@@ -282,8 +277,8 @@ Details: "The session ledger and `stdd status`" in the
 
 | Path | Contents |
 | --- | --- |
-| [`method/`](method/README.md) | The STDD contract: the loop, the rules, the exceptions. `reference-*.md` beside it holds the mechanisms — generated state, host integration, command internals — so the contract a session reads before every change stays short |
-| [`playbooks/`](playbooks/) | Agent-neutral playbooks: start-change, brainstorming, planning, implement, debugging, investigation, worktrees, pr-green, delegate-slice, finish-change |
+| [`method/`](method/README.md) | The STDD contract: the loop, the rules, the exceptions. `reference-*.md` beside it holds the mechanisms — generated state, host integration, command internals — so the contract itself stays short |
+| [`playbooks/`](playbooks/) | Agent-neutral playbooks: implement, finish-change, delegate-slice |
 | [`templates/`](templates/) | PR description and deferred-design templates |
 | [`adapters/`](adapters/README.md) | How playbooks compile per agent |
 | [`cli/`](cli/) | Zero-dependency Node CLI and isolated adapter modules |
