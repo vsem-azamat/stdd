@@ -439,14 +439,21 @@ test("with risk paths configured, a small edit outside them settles and is named
 });
 
 test("an advisory that names a risk path or a stdd file does not make it settleable", async () => {
-	for (const file of ["billing/charge.js", ".stdd/config.json"]) {
-		const { dir, write } = await repo(RISK);
+	// the last name is displayed quoted, and no risk path is configured there
+	for (const [file, shown, config] of [
+		["billing/charge.js", "billing/charge.js", RISK],
+		[".stdd/config.json", ".stdd/config.json", RISK],
+		[".stdd/local/a\\b", '".stdd/local/a\\\\b"', undefined],
+	]) {
+		const { dir, write } = await repo(config);
+		if (config === undefined) write(file, "// FIRST\n");
 		await dispatch(dir);
-		await grade(dir, [advisory(file)]);
+		await grade(dir, [advisory(shown)]);
 		write(file, `${fs.readFileSync(path.join(dir, file), "utf8")}\n`);
 		const res = await verifyAndSettle(dir);
 		assert.equal(res.code, 1, res.stdout);
-		assert.ok(res.stderr.includes(file), res.stderr);
+		assert.match(res.stderr, config === undefined ? /stdd's own files changed/ : /changed/);
+		assert.ok(res.stderr.includes(shown), res.stderr);
 	}
 });
 

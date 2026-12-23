@@ -744,8 +744,9 @@ function assessSettlement(config, events, material) {
 	);
 	const unreviewed = moved.filter((file) => !named.has(normalizeSettlementPath(file)));
 	// the config names the risk paths, so an edit to it could switch off the
-	// checks below: this one holds whatever the config now says
-	const kitPaths = moved.filter((file) => file.startsWith(".stdd/"));
+	// checks below: this one holds whatever the config now says. An unusual
+	// name is displayed inside quotes
+	const kitPaths = moved.filter((file) => /^"?\.stdd\//.test(file));
 	if (kitPaths.length > 0) {
 		return refuse(`stdd's own files changed: ${kitPaths.join(", ")} — ${SETTLEMENT_ROUND_HINT}`);
 	}
