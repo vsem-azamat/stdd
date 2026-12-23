@@ -743,6 +743,12 @@ function assessSettlement(config, events, material) {
 			.map((finding) => normalizeSettlementPath(finding.path)),
 	);
 	const unreviewed = moved.filter((file) => !named.has(normalizeSettlementPath(file)));
+	// the config names the risk paths, so an edit to it could switch off the
+	// checks below: this one holds whatever the config now says
+	const kitPaths = moved.filter((file) => file.startsWith(".stdd/"));
+	if (kitPaths.length > 0) {
+		return refuse(`stdd's own files changed: ${kitPaths.join(", ")} — ${SETTLEMENT_ROUND_HINT}`);
+	}
 	const riskPatterns = (config.review.riskPaths ?? []).map(latinGlob);
 	if (riskPatterns.length === 0) {
 		if (unreviewed.length > 0) {
@@ -757,14 +763,13 @@ function assessSettlement(config, events, material) {
 			return (
 				// a quoted display path cannot be matched against a glob any more
 				file.startsWith('"') ||
-				file.startsWith(".stdd/") ||
 				matchesAny(riskPatterns, latin) ||
 				(unreviewed.includes(file) && matchesAny(docPatterns, latin))
 			);
 		});
 		if (needsReview.length > 0) {
 			return refuse(
-				`risk paths, canonical docs, or stdd's own files changed: ${needsReview.join(", ")} — ${SETTLEMENT_ROUND_HINT}`,
+				`risk paths or canonical docs changed: ${needsReview.join(", ")} — ${SETTLEMENT_ROUND_HINT}`,
 			);
 		}
 		if (unreviewed.length > MAX_UNREVIEWED_SETTLED_PATHS) {
@@ -990,21 +995,29 @@ function runReviewer(bin, args, { cwd, input, timeoutMs }) {
 }
 
 /**
- * Whether two result arguments name one file. Compared by identity, because a
- * link to the first result is not a second reviewer's answer.
+ * The text of every result argument, or null when two of them name one file.
+ * Compared by the identity of the opened files, because a link to the first
+ * result is not a second reviewer's answer, and read through the same
+ * descriptors, so a link retargeted in between changes nothing.
  */
-function repeatsOneFile(resultArgs) {
-	if (resultArgs.length < 2) return false;
-	let identities;
+function readDistinctResults(resultArgs) {
+	const opened = [];
 	try {
-		identities = resultArgs.map((arg) => {
-			const stat = arg === "-" ? fs.fstatSync(0, { bigint: true }) : fs.statSync(arg, { bigint: true });
+		const sources = resultArgs.map((arg) => {
+			if (arg === "-") return 0;
+			const descriptor = fs.openSync(arg, "r");
+			opened.push(descriptor);
+			return descriptor;
+		});
+		const identities = sources.map((source) => {
+			const stat = fs.fstatSync(source, { bigint: true });
 			return `${stat.dev}:${stat.ino}`;
 		});
-	} catch (err) {
-		fail(`cannot read the result: ${err.message}`);
+		if (new Set(identities).size !== identities.length) return null;
+		return sources.map((source) => fs.readFileSync(source, "utf8"));
+	} finally {
+		for (const descriptor of opened) fs.closeSync(descriptor);
 	}
-	return new Set(identities).size !== identities.length;
 }
 
 /** One verdict's worth of findings from every reviewer, or null when one result is unusable. */
@@ -1408,14 +1421,14 @@ export async function reviewSubmit(cwd, config, resultArgs) {
 			}; nothing recorded`,
 		);
 	}
-	if (repeatsOneFile(resultArgs)) {
-		fail("the same result was given twice — each reviewer has its own; nothing recorded");
-	}
-	const texts = [];
+	let texts;
 	try {
-		for (const arg of resultArgs) texts.push(fs.readFileSync(arg === "-" ? 0 : arg, "utf8"));
+		texts = readDistinctResults(resultArgs);
 	} catch (err) {
 		fail(`cannot read the result: ${err.message}`);
+	}
+	if (texts === null) {
+		fail("the same result was given twice — each reviewer has its own; nothing recorded");
 	}
 	if (requireBranch(cwd) !== submitBranch) {
 		fail(

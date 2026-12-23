@@ -303,8 +303,8 @@ recorded, unless every precondition holds:
 4. Every path that moved is allowed. A path moved when its digest differs
    from the approval's `files`, when it is new against `baseRef` since the
    approval, or when it returned to its base content. A path that matches
-   `review.riskPaths` is never allowed, and where that key is configured
-   neither is one under `.stdd/`. A path named as `path` by one of the
+   `review.riskPaths` is never allowed, and neither is one under `.stdd/`:
+   the config there holds that very list. A path named as `path` by one of the
    approval's advisory findings is allowed; paths are compared normalized and
    relative, and a finding with a null `path` names nothing. Any other path
    is allowed only when `review.riskPaths` is configured, the path does not

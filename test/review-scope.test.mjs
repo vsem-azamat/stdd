@@ -450,6 +450,19 @@ test("an advisory that names a risk path or a stdd file does not make it settlea
 	}
 });
 
+test("dropping the risk paths from the config does not make a risk path settleable", async () => {
+	const { dir, write } = await repo(RISK);
+	await dispatch(dir);
+	await grade(dir, [advisory(".stdd/config.json"), advisory("billing/charge.js")]);
+	const config = JSON.parse(fs.readFileSync(path.join(dir, ".stdd", "config.json"), "utf8"));
+	delete config.review.riskPaths;
+	write(".stdd/config.json", JSON.stringify(config));
+	write("billing/charge.js", "// CHARGE_LATER\n");
+	const res = await verifyAndSettle(dir);
+	assert.equal(res.code, 1, res.stdout);
+	assert.match(res.stderr, /\.stdd\/config\.json/);
+});
+
 test("a clean approval settles a small edit only when risk paths are configured", async () => {
 	for (const [config, code] of [
 		[RISK, 0],

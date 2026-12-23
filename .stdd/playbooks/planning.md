@@ -127,9 +127,10 @@ Use one of the route-specific commands below. Each builds the brief (plan,
 diff, governing docs, quality rubric, output contract), records the request,
 derives the verdict from the findings, and closes the `[review:]` item on
 approval. After `changes-requested`, fix the findings and repeat the same
-command; the next brief carries the prior round's findings and narrows to the
-files that moved or that a finding names, unless the plan changed. The newest
-verdict controls the item.
+command. The next brief carries the prior round's findings and usually narrows
+to the files that moved or that a finding names; when it shows the whole
+change again is in `.stdd/reference/commands.md`. The newest verdict controls
+the item.
 A finding leaves only with its work: an explicit scope cut the user
 decided, recorded with `stdd defer`, removes the work it concerned.
 `stdd review --via codex` dispatches the other CLI itself, sandboxed
