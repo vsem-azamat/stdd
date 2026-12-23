@@ -1777,6 +1777,7 @@ test("init compiles playbooks against the capability profile", async () => {
 	assert.ok(!/cap:/.test(slice), "no marker residue");
 	const copy = fs.readFileSync(path.join(dir, ".stdd", "playbooks", "finish-change.md"), "utf8");
 	assert.ok(!/--via subagent/.test(copy), "the agent-neutral copy is compiled too");
+	assert.match(copy, /stdd review --via <claude\|codex>/, "the shared copy names both CLIs");
 	assert.ok(
 		!fs.existsSync(path.join(dir, ".claude", "skills", "acme-isolation")),
 		"requires: worktrees recipe is skipped",
