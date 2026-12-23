@@ -600,6 +600,7 @@ export async function init(targetDir, opts) {
 			stamp: STAMP,
 			npmRunner: automationRunner,
 			crossCli: capabilities.crossCli,
+			dispatch: capabilities.subagents || capabilities.crossCli,
 			projectLogEnabled: existingConfig.projectLog.enabled,
 		}),
 	}));

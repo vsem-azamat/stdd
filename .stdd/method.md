@@ -1,9 +1,10 @@
 # The STDD Method
 
-This is the working contract. It is written for the agent or developer doing
-the change, in the order the work happens. It holds the rules; the mechanics
-behind each command live in the reference documents named at the end, and a
-phase's playbook names the one it needs.
+This is the full contract, for whoever needs a rule in detail. A session does
+not read it before a change: the always-on block that `stdd init` generates
+carries the working rules, and each playbook carries its own phase. The
+mechanics behind the commands live in the reference documents named at the
+end.
 
 ## Sources of truth
 
@@ -54,7 +55,7 @@ classify → read docs → docs edit (the spec) → failing test → implement �
    meaningful governs the inner loop; once a PR exists, verification is
    complete only when its required checks settle terminal-green on the
    current head commit. `stdd ci --watch` is that wait, done right — never
-   hand-roll the poller; the pr-green playbook holds the recognition table.
+   hand-roll the poller; the finish-change playbook holds the recognition table.
    A deploy, migration, publish, or other runtime effect is verified on its
    own surface: green CI is not runtime proof.
 7. **State PR evidence.** Every PR carries exactly one of:
@@ -70,34 +71,25 @@ classify → read docs → docs edit (the spec) → failing test → implement �
 
 ## Proportionality
 
-The default route for an agreed change is one slice: the docs decision, a
-failing test where one applies, the implementation, a fresh verify. A plan, a
-delegated worker, and an independent review are escalations from that route,
-each with a condition below. None of it touches proof — the docs decision, a
-genuine red where a test applies, and a fresh verify hold at every size.
-Proportionality cuts paperwork, never evidence.
+The default route for a change in behaviour is one slice: the docs decision, a
+genuine red, the implementation, a fresh verify, and one independent review of
+the finished diff. An implementation-only change — a refactor, a dependency
+update, build plumbing — records `stdd docs not-applicable`, needs no red, and
+is asked for no review. Proportionality cuts paperwork, never evidence.
 
-A change is one slice when, at the moment of deciding, it has one agreed
-observable outcome, one coherent implementation boundary, one acceptance check,
-and no known dependency on another independently verifiable change. Escalate as
-soon as any of four things appears: a second independent outcome, an ordering
-dependency between parts, a need to hand work to another session, or a design
-decision nobody has made yet. They are usually discovered mid-work. Escalating
-then is the normal case, not a failed classification — the criterion is re-read
-as the work goes, never declared once at the start.
+How the work is planned, debugged, and split is the implementer's choice, and
+the kit prescribes no workflow for it. Two situations need an artifact that
+outlives the session's memory: parts that depend on each other, and work that
+moves to another session. Those get a durable plan. They are usually
+discovered mid-work, and writing the plan then is the normal case.
 
-Two independent axes decide which escalation applies. **Coordination
-complexity** decides the plan and delegation: work that must be ordered, split,
-or handed over needs a durable plan, because those artifacts exist against
-memory that does not survive compaction or a handoff. **Consequence** is why a
-human may want an independent review that coordination did not already
-require: a two-line change to authorization or pricing can carry more of it
-than a two-hundred-line rename. `stdd status` names the review from
-coordination alone, because coordination is what it can observe; consequence
-is a judgement, and `stdd review` is callable for it at any moment. Which
-surfaces carry consequence is the adopting team's contract, not this kit's —
-see "What stdd does not cover". Diff size decides neither axis; it proxies both
-and measures neither.
+Intermediate steps are not reviewed; the review reads the finished diff once.
+**Consequence**, not size, decides how hard it looks: a two-line change to
+authorization or pricing can carry more of it than a two-hundred-line rename,
+so paths in `review.riskPaths` get two reviewers at once. Which surfaces carry
+consequence is the adopting team's contract, not this kit's — see "What stdd
+does not cover". `stdd review` is callable at any moment for a change that
+`stdd status` does not ask it of.
 
 A PR, and the CI wait that follows it, ride on the delivery boundary the user
 asked for. A change requested as a local edit is complete when it is verified
@@ -138,7 +130,7 @@ retain selected records when each record declares
 and current behavior still has exactly one home in the permanent docs tree.
 A repository that requires a strictly current-state-only tree sets
 `projectLog.enabled` to `false`; `stdd check` then rejects tracked
-`docs/project/**` files, and the generated method preamble and agent routing
+`docs/project/**` files, and the generated method preamble and agent instructions
 override the generic project-log option below.
 
 Where their content belongs instead:
@@ -204,16 +196,13 @@ generated agent outputs consume the profile, are in
 `.stdd/reference/integration.md`.
 
 Agent adapters have two outputs with deliberately different context costs: a
-short, always-on instruction block carrying only repository invariants, and
-native, lazily loaded skills carrying the task workflows. Five routing skills
-make the main path explicit. `stdd-investigation` (current-state facts and
-diagnosis) and `stdd-brainstorming` (opinions, future behavior, hypothetical
-approaches) are read-only and create no task, ledger event, artifact, or
-mutation. `stdd-start-change` begins only after explicit intent to persist a
-work artifact or modify the repository — a hypothetical plan shown in chat
-stays Brainstorming. `stdd-implement` runs the docs/red/green/verify loop, and
-`stdd-finish-change` closes review, evidence, PR checks, and any requested
-runtime verification. Specialized playbooks remain independently invocable.
+short, always-on instruction block that carries the working rules, and three
+native, lazily loaded skills. `stdd-implement` holds the details of the
+docs/red/green/verify loop, `stdd-finish-change` those of the review, the PR
+evidence, the checks, and runtime verification, and `stdd-delegate-slice` the
+plan format and the handover to another session. Questions, discussion, and
+hypothetical plans need no task, no skill, and no ledger event. A task starts
+when the session is asked to change the repository.
 
 ## The session ledger and `stdd status`
 
@@ -255,11 +244,12 @@ freshness: a passing verify becomes stale after any later checkout change, a
 docs decision is stale when the diff contradicts it, and implementation is
 observed only when the checkout changes after the red snapshot. Historical
 green is never displayed as current proof. Run it at session start and before
-opening a PR. Once the loop is verified, `status` names the closing review only
-when something expects one — a plan, a delegated slice, or a recorded verdict —
-and only when the capability profile has a dispatch route; with none it goes
-straight to the evidence line, never to self-review. Reader rules and the
-JSON shape: `.stdd/reference/commands.md`.
+opening a PR. After a `not-applicable` docs decision it asks for no red. Once
+the loop is verified, `status` names the closing review when something expects
+one — a docs decision that says behaviour changed, a plan, a delegated slice,
+or a recorded verdict — and only when the capability profile has a dispatch
+route; with none it goes straight to the evidence line, never to self-review.
+Reader rules and the JSON shape: `.stdd/reference/commands.md`.
 
 **Measuring the process.** `stdd stats` summarizes every branch's ledger:
 first-verdict approval rate, reviews per reviewed task, stale share, re-review
@@ -267,8 +257,8 @@ after approve.
 
 ## The durable plan and `stdd defer`
 
-A multi-step change needs a plan that survives compaction. Its working copy
-is `.stdd/plan.md`: markdown with a checkbox list (`- [ ]` / `- [x]`), one
+Work whose parts depend on each other, or that moves to another session, needs
+a plan that survives compaction. Its working copy is `.stdd/plan.md`: markdown with a checkbox list (`- [ ]` / `- [x]`), one
 item per verifiable step, free prose around it. Like the ledger it is a
 per-checkout working artifact — `stdd init` adds the ignore rule, and
 `stdd check` fails when either is a tracked file, regardless of config.
@@ -295,8 +285,8 @@ with the plan, and it closes only when the newest `review` event carries an
 `approved` verdict — recorded by `stdd review`, never by ticking the box.
 Until then a checked tagged item counts as open and is flagged as unproven.
 With both dispatch capabilities off, compilation omits the review item and
-guidance entirely; it never substitutes self-review. A change that needed no
-plan carries no such item and makes no review claim.
+guidance entirely; it never substitutes self-review. A change without a plan
+carries no such item; `stdd status` still names its review.
 
 `stdd defer <text>` records a scope cut for the active task under the plan's
 `## Deferred` section. Deferred entries never count toward progress; carry
@@ -348,9 +338,8 @@ Precedence runs live instruction, then policy, then kit default. A word in the
 current session outranks the file; the file outranks what the playbooks would
 otherwise ask. `stdd policy` writes only from the owning checkout and refuses
 inside a managed gitless worker sandbox, so an agent cannot grant itself
-authority. Playbooks consult the file before asking a question it may already
-answer, and the always-on router names it so a session finds it without loading
-a skill.
+authority. The always-on block names the command, so a session consults it
+before asking a question the file may already answer.
 
 ## The closing review and `stdd review`
 

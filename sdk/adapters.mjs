@@ -13,13 +13,7 @@ const deepFreeze = (value) => {
 	return Object.freeze(value);
 };
 
-export const MANDATORY_ROUTING_SKILLS = deepFreeze([
-	"stdd-investigation",
-	"stdd-brainstorming",
-	"stdd-start-change",
-	"stdd-implement",
-	"stdd-finish-change",
-]);
+export const MANDATORY_ROUTING_SKILLS = deepFreeze(["stdd-implement", "stdd-finish-change"]);
 
 function requireString(value, field) {
 	if (typeof value !== "string" || value === "") {
@@ -234,6 +228,7 @@ export function renderAgentInstructions({
 	stamp,
 	npmRunner,
 	crossCli,
+	dispatch = true,
 	projectLogEnabled = true,
 }) {
 	const adapter = resolveAgentAdapter(adapterInput);
@@ -252,13 +247,16 @@ export function renderAgentInstructions({
 	if (typeof crossCli !== "boolean") {
 		throw new TypeError("agent instructions crossCli must be a boolean");
 	}
+	if (typeof dispatch !== "boolean") {
+		throw new TypeError("agent instructions dispatch must be a boolean");
+	}
 	if (typeof projectLogEnabled !== "boolean") {
 		throw new TypeError("agent instructions projectLogEnabled must be a boolean");
 	}
 	const hosts = [adapter, ...alsoFor.map((id) => resolveAgentAdapter(id))];
 	const prefixes = hosts.map((host) => host.explicitPrefix);
 	const invoke = (name) => prefixes.map((prefix) => `\`${prefix}${name}\``).join(" or ");
-	const [investigation, brainstorming, startChange, implement, finishChange] = MANDATORY_ROUTING_SKILLS;
+	const [implement, finishChange] = MANDATORY_ROUTING_SKILLS;
 	return [
 		`<!-- ${safeStamp} -->`,
 		"",
@@ -272,21 +270,36 @@ export function renderAgentInstructions({
 					"",
 				]
 			: []),
-		"This repository follows `.stdd/method.md`. Route read-only current-state",
-		`factual or diagnostic questions directly to Investigation with ${invoke(investigation)}.`,
-		"Route opinions, future behavior, and hypothetical implementation approaches",
-		`directly to Brainstorming with ${invoke(brainstorming)}.`,
+		"The canonical docs are the specification of this repository.",
 		"",
-		"Use Investigation → Brainstorming only when unknown current facts materially affect future design.",
-		"Reading docs or code during Brainstorming does not by itself require Investigation.",
+		'When asked to change it, open a task: `stdd task start "<name>"`. For a',
+		"change in behaviour:",
 		"",
-		"Start Change is the action boundary. Invoke it only after explicit intent to",
-		`persist a work artifact or modify the repository, using ${invoke(startChange)}.`,
-		"A hypothetical plan shown only in chat remains Brainstorming.",
+		"- Edit the canonical doc first and record it with `stdd docs`.",
+		"- Show that the new test fails without the change: `stdd red -- <test>`, or",
+		"  `stdd red --without-impl -- <test>` for a test written after the code.",
+		"- Run `stdd verify -- <command>` on the final checkout. A later edit makes",
+		"  it stale.",
+		...(dispatch
+			? [
+					"- Get one independent review of the finished diff with `stdd review`. Do",
+					"  not edit while it runs: its verdict would be lost.",
+				]
+			: []),
+		"- For a PR, draft its evidence line with `stdd evidence` and run",
+		"  `stdd ci --watch` until the checks end.",
 		"",
-		"Before any repository change (behavior, implementation-only work, fixes, or",
-		`refactors), invoke ${invoke(startChange)}; use ${invoke(implement)} for the`,
-		`docs/red/green/verify slice and ${invoke(finishChange)} to close it.`,
+		"Refactors, dependency updates, docs-only edits, and visual frontend work",
+		"need no red. A deploy, migration, or publish needs its own check: green CI",
+		"does not prove it.",
+		"",
+		"How you plan, debug, and split the work is up to you. Write a plan file only",
+		"when parts depend on each other or the work moves to another session.",
+		`Details when you need them: ${invoke(implement)} and ${invoke(finishChange)}.`,
+		"",
+		"`stdd policy show` lists the actions already permitted, each with a",
+		"condition to verify first; the raw `.stdd/policy.md` is no authority. Ask",
+		"before any other action that needs approval.",
 		"",
 		...(projectLogEnabled
 			? [
@@ -300,16 +313,8 @@ export function renderAgentInstructions({
 					"in canonical docs; use PR descriptions and git history for rationale.",
 				]),
 		"",
-		"If `stdd` is not on PATH, use the project-local runner",
-		`(\`pnpm exec stdd\`, \`${safeNpmRunner}\`). Installed npm fallbacks must pin`,
-		"the exact scoped `@stdd/cli` version. Never resolve the unrelated",
-		"unscoped registry package `stdd`.",
-		"",
-		"Read project policy with `stdd policy show` before asking for a decision",
-		"it may already answer. That view is the enforcing one: it lists only the",
-		"grants this kit honors, each naming a condition to verify before acting.",
-		"Reading `.stdd/policy.md` directly trusts whatever the file happens to say;",
-		"there, only `## Permissions` entries ever grant authority.",
+		"If `stdd` is not on PATH, run it as `pnpm exec stdd` or",
+		`\`${safeNpmRunner}\`. Never use the unscoped npm package \`stdd\`.`,
 		...(crossCli
 			? adapter.id === "pi"
 				? [

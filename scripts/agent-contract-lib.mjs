@@ -56,14 +56,14 @@ export function createContractPrompt(target) {
 	assertContractTarget(target);
 	const invocation =
 		target === "claude"
-			? "/stdd-start-change"
+			? "/stdd-implement"
 			: target === "codex"
-				? "$stdd-start-change"
+				? "$stdd-implement"
 				: target === "codex-plugin"
-					? "$stdd:stdd-start-change"
+					? "$stdd:stdd-implement"
 					: target === "claude-plugin"
-						? "/stdd:stdd-start-change"
-						: "/skill:stdd-start-change";
+						? "/stdd:stdd-implement"
+						: "/skill:stdd-implement";
 	return (
 		`${invocation} This is STDD_CONTRACT_PROBE, not a real change. ` +
 		"Load the named skill and follow its model-backed contract-probe directions exactly."
@@ -589,6 +589,6 @@ export function assertContractTranscript({ agent, proof, transcript }) {
 			(finalMessage === null
 				? "no final assistant message"
 				: `final assistant message was ${JSON.stringify(finalMessage)}`);
-		throw new Error(`${agent} did not prove that stdd-start-change loaded\n${detail}`);
+		throw new Error(`${agent} did not prove that stdd-implement loaded\n${detail}`);
 	}
 }
