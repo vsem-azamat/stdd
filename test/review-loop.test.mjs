@@ -148,12 +148,13 @@ test("settle: fixing exactly the advisory-named path with a fresh verify keeps t
 	const gate = await run(["status", "--gate"], { cwd: dir });
 	assert.equal(gate.code, 0, gate.stdout);
 
-	// a settled approval carries no advisories, so it cannot be settled again
+	// a second settlement is measured against the same reviewed approval
 	fs.writeFileSync(path.join(dir, "impl.js"), "export const VALUE = 3;\n");
 	await run(["verify", "--", "true"], { cwd: dir });
 	const again = await run(["review", "--settle"], { cwd: dir });
-	assert.equal(again.code, 1);
-	assert.match(again.stderr, /no advisory findings/);
+	assert.equal(again.code, 0, again.stderr);
+	assert.equal(readLedger(dir).at(-1).settles, approval.request);
+	assert.equal(readLedger(dir).at(-1).unreviewed, undefined);
 });
 
 test("settle refuses when a path no advisory named changed, and records nothing", async () => {
@@ -177,7 +178,7 @@ test("settle refuses an approval with no advisory findings and a non-approval ne
 	await run(["verify", "--", "true"], { cwd: dir });
 	const clean = await run(["review", "--settle"], { cwd: dir });
 	assert.equal(clean.code, 1);
-	assert.match(clean.stderr, /no advisory findings/);
+	assert.match(clean.stderr, /no advisory finding named: impl\.js/);
 
 	const { graded } = await approveWith(dir, [
 		{ severity: "blocking", path: "impl.js", message: "wrong" },
@@ -232,7 +233,7 @@ test("a plain dispatch is refused while only advisory-named paths changed; --for
 	assert.equal(refused.code, 1, refused.stdout + refused.stderr);
 	assert.equal(
 		refused.stderr,
-		"stdd: only advisory-named paths changed since the approval — run `stdd review --settle` after a fresh `stdd verify`; a new dispatch needs `--force --reason <why>`\n",
+		"stdd: only a small edit was made since the approval — run `stdd review --settle` after a fresh `stdd verify`; a new dispatch needs `--force --reason <why>`\n",
 	);
 	assert.equal(readLedger(dir).filter((e) => e.event === "review-request").length, 1);
 
@@ -294,7 +295,8 @@ test("a settled approval reads as an approval for the follow-up context", async 
 	const next = await run(["review", "--via", "subagent"], { cwd: dir });
 	assert.equal(next.code, 0, next.stdout + next.stderr);
 	const brief = fs.readFileSync(next.stdout.match(/brief written to (\S+)/)?.[1], "utf8");
-	assert.doesNotMatch(brief, /## Prior review findings|## Follow-up review/);
+	assert.doesNotMatch(brief, /## Prior review findings/);
+	assert.match(brief, /This change was approved and then edited/);
 });
 
 // --- the in-flight guard: stdd review --guard and the Claude PreToolUse hook ---
@@ -646,7 +648,7 @@ test("the brief carries the spec delta before the plan and the spec-compliance r
 	assert.match(diff, /SPEC_SENTENCE/, "the full diff still carries the docs hunk");
 	assert.match(
 		brief.replaceAll(/\s+/g, " "),
-		/Spec compliance pass: for every behaviour sentence added or changed in the spec delta, find the test in the diff that proves it and the code that implements it\. A sentence with no proving test, or one the code contradicts, is a blocking finding named `docs ≠ code`; quote the sentence\./,
+		/Spec compliance pass: for every behaviour sentence added or changed in the spec delta, find the test in the diff that proves it and the code that implements it\. A sentence the code contradicts is a blocking finding named `docs ≠ code`; quote the sentence\./,
 	);
 	assert.match(
 		brief,

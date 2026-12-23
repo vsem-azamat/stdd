@@ -18,7 +18,9 @@ Close the current checkout in this order:
    `stdd review --via codex` dispatches the other CLI
    read-only and records the verdict in the ledger.
    `stdd review --via subagent` prints the brief path for a fresh read-only
-   subagent; feed its JSON back with `stdd review --result <file>`.
+   subagent; feed its JSON back with `stdd review --result <file>`. When it
+   asks for two reviewers, start both at once and pass both results in one
+   call.
    Prove a test the reviewer doubts with `stdd red --without-impl` rather
    than arguing it.
 3. Generate the PR evidence with `stdd evidence`; never hand-author a claim
@@ -36,16 +38,15 @@ asked for as a local edit is complete after step 2 and closes at step 6 —
 opening a PR for it is work nobody requested. Step 5 is not a PR step: any
 delivery carrying a runtime effect gets that verification, PR or not.
 
-An `approved` verdict freezes the checkout, with one exception. When the
-approval carried advisory findings, you may fix exactly the paths those
-findings name, run `stdd verify -- <command>` on the result, and record
-`stdd review --settle`: the approval stays current and no round is spent.
-Anything else you notice afterwards — a stale comment elsewhere, a better
-name, one more edge case — is deferred with `stdd defer`, not edited in.
-Editing beyond the advisory-named paths discards the approval rather than
-improving on it, and buys a round that found nothing. Past the review
-budget, `--force` needs `--reason <text>`: write what the extra round is
-expected to settle, not that the reviewer asked again.
+An `approved` verdict freezes the checkout, with one exception. After fixing
+an advisory finding or making another small edit, run
+`stdd verify -- <command>` on the result and record `stdd review --settle`:
+the approval stays current and no round is spent. The command refuses an edit
+that is too large or touches a risk path; that one needs `stdd review`, which
+then looks only at what moved. Defer anything that can wait with
+`stdd defer`. Past the review budget, `--force` needs `--reason <text>`:
+write what the extra round is expected to settle, not that the reviewer
+asked again.
 
 Between a dispatch and its verdict, do not edit: the verdict would record
 stale and the round would be lost. Wait, record the result, then continue.

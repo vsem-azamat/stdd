@@ -382,6 +382,8 @@ export function isStateLedgerEvent(event) {
 				(event.brief !== undefined || event.briefHash !== undefined) &&
 				isPrintableSingleLine(event.briefPath) &&
 				isOptionalPrintable(event.forced) &&
+				(event.reviewers === undefined ||
+					(isLedgerStringArray(event.reviewers) && event.reviewers.length > 0)) &&
 				(event.privateState === undefined ||
 					sameReviewPrivateState(event.privateState, event.privateState))
 			);
@@ -395,6 +397,7 @@ export function isStateLedgerEvent(event) {
 				!isLedgerReviewFiles(event.files) ||
 				!isOptionalPrintable(event.plan) ||
 				!isOptionalPrintable(event.settles) ||
+				(event.unreviewed !== undefined && !isLedgerStringArray(event.unreviewed)) ||
 				(event.via === REVIEW_SETTLED_VIA) !==
 					(event.settles !== undefined && event.verdict === "approved")
 			) {

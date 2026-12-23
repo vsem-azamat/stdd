@@ -986,9 +986,13 @@ let resultRead = false;
 let snapshotRead = false;
 let changed = false;
 
+const originalOpen = fs.openSync;
+fs.openSync = function (target, ...args) {
+  if (String(target) === resultPath) resultRead = true;
+  return originalOpen.call(this, target, ...args);
+};
 fs.readFileSync = function (target, ...args) {
   const value = originalRead.call(this, target, ...args);
-  if (String(target) === resultPath) resultRead = true;
   if (resultRead && String(target) === planPath) snapshotRead = true;
   return value;
 };
@@ -2517,10 +2521,9 @@ test("a repeat review after changes-requested carries the newest prior findings 
 	);
 	const instructions = brief.slice(followUp, brief.indexOf("Everything under"));
 	assert.match(instructions, /round 1/i, "the round count is stated");
-	assert.match(instructions, /cumulative against/i, "the diff is named for what it is");
-	assert.doesNotMatch(instructions, /changed since/i, "no pretence of knowing the delta");
+	assert.match(instructions, /cumulative\s+against/i, "the diff is named for what it is");
+	assert.match(instructions, /what moved since that\s+verdict/i);
 	assert.match(instructions, /resolved in the current code/i);
-	assert.match(instructions, /untouched/i);
 	assert.match(instructions, /removed/i, "a deferral only counts once the work it concerned is gone");
 	assert.doesNotMatch(instructions, /resolved by decision|not re-raised/i);
 	assert.match(brief, /export const v = 3/, "the diff is still the current checkout");
@@ -2588,7 +2591,8 @@ test("an error round is transparent to the follow-up; an approval clears it", as
 	const prep = await run(["review", "--via", "subagent"], { cwd: dir });
 	assert.equal(prep.code, 0, prep.stdout + prep.stderr);
 	const brief = fs.readFileSync(prep.stdout.match(/brief written to (\S+)/)?.[1], "utf8");
-	assert.doesNotMatch(brief, /## Follow-up review|## Prior review findings|ROUND_ONE_MARKER/);
+	assert.match(brief, /This change was approved and then edited/);
+	assert.doesNotMatch(brief, /## Prior review findings|ROUND_ONE_MARKER/);
 });
 
 test("prior findings follow the task boundary: a new task starts without them", async () => {
@@ -4006,8 +4010,8 @@ test("review result reports the cleanup winner after its open request brief disa
 const resultPath = ${JSON.stringify(resultPath)};
 const ready = ${JSON.stringify(ready)};
 const release = ${JSON.stringify(release)};
-const originalRead = fs.readFileSync;
-fs.readFileSync = function (candidate, ...args) {
+const originalOpen = fs.openSync;
+fs.openSync = function (candidate, ...args) {
   if (String(candidate) === resultPath) {
     fs.writeFileSync(ready, "ready");
     const deadline = Date.now() + 5000;
@@ -4016,7 +4020,7 @@ fs.readFileSync = function (candidate, ...args) {
     }
     if (!fs.existsSync(release)) throw new Error("timed out waiting for concurrent cleanup");
   }
-  return originalRead.call(this, candidate, ...args);
+  return originalOpen.call(this, candidate, ...args);
 };
 `,
 	);
@@ -4564,9 +4568,13 @@ import { spawnSync } from "node:child_process";
 const originalRead = fs.readFileSync;
 let resultRead = false;
 let switched = false;
+const originalOpen = fs.openSync;
+fs.openSync = function (target, ...args) {
+  if (String(target) === ${JSON.stringify(resultPath)}) resultRead = true;
+  return originalOpen.call(this, target, ...args);
+};
 fs.readFileSync = function (target, ...args) {
   const value = originalRead.call(this, target, ...args);
-  if (String(target) === ${JSON.stringify(resultPath)}) resultRead = true;
   if (resultRead && !switched && String(target) === ${JSON.stringify(planPath)}) {
     switched = true;
     const env = { ...process.env };

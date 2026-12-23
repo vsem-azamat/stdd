@@ -114,6 +114,7 @@ const MAIN_LEDGER = [
 	line({
 		ts: "2026-11-01T10:10:00.000Z",
 		event: "review-request",
+		reviewers: ["spec", "risk"],
 		taskId: "task-aaaa",
 		id: "rr-1",
 		via: "codex",
@@ -325,6 +326,7 @@ test("stats --json aggregates every task across branches and ledgers with stable
 		verify: { total: 3, failing: 1 },
 		review: {
 			dispatches: 3,
+			reviewers: 4,
 			approved: 1,
 			changesRequested: 1,
 			error: 0,
@@ -356,7 +358,7 @@ test("stats --json aggregates every task across branches and ledgers with stable
 	assert.deepEqual(report.summary, {
 		tasks: { total: 5, finished: 3, open: 1, abandoned: 1 },
 		minutesToFinish: { median: 30, p75: 60 },
-		reviewed: { tasks: 2, dispatchesPerTask: 2.5 },
+		reviewed: { tasks: 2, dispatchesPerTask: 2.5, reviewersPerTask: 3 },
 		firstVerdictApprovalRate: 0.5,
 		errorShare: 0.2,
 		reReviewAfterApproveShare: 0.5,

@@ -57,9 +57,18 @@ export const DEFAULT_CONFIG = deepFreeze({
 	// `preflight`: shell commands a dispatch must pass first, each recorded
 	// as verify evidence. `briefExclude`: globs whose hunks stay out of the
 	// brief's diff while the paths remain under review.
+	// `riskPaths`: globs where a defect costs money, access, or data — two
+	// reviewers on the way in, never settled without a round.
 	// `guardHook`: opt the Claude Code PreToolUse edit guard in; a repository
 	// turns it on when its ledger shows verdicts going stale.
-	review: { via: "subagent", maxRounds: 0, preflight: [], briefExclude: [], guardHook: false },
+	review: {
+		via: "subagent",
+		maxRounds: 0,
+		preflight: [],
+		briefExclude: [],
+		riskPaths: [],
+		guardHook: false,
+	},
 });
 
 /**
@@ -366,6 +375,7 @@ export function mergeConfig(parsed) {
 		for (const [key, example] of [
 			["preflight", '["npm run lint"]'],
 			["briefExclude", '["**/*.lock"]'],
+			["riskPaths", '["src/billing/**"]'],
 		]) {
 			if (!(key in review)) continue;
 			if (!Array.isArray(review[key]) || review[key].some((value) => typeof value !== "string")) {

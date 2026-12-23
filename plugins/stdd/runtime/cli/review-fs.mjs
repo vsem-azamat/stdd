@@ -8,7 +8,10 @@ import { isReviewInodeIdentity, sameReviewPrivateState } from "./state-validatio
 
 const REVIEW_REQUEST_ID_PATTERN = /^rev-(?:[0-9a-f]{8}|[0-9a-f]{32})$/u;
 const REVIEW_DIRECTORY_PATTERN = /^stdd-review-(?:[0-9A-Za-z]{6}|[0-9a-f]{8}|[0-9a-f]{32})$/u;
-const REVIEW_PRIVATE_COMPANIONS = new Set(["last-message.txt"]);
+// one last-message file per reviewer process: the second exists only when a
+// dispatch asked for two
+export const REVIEW_LAST_MESSAGE_FILES = Object.freeze(["last-message.txt", "last-message-2.txt"]);
+const REVIEW_PRIVATE_COMPANIONS = new Set(REVIEW_LAST_MESSAGE_FILES);
 const NATIVE_CHUNK_BYTES = 64 * 1024;
 const REVIEW_INVENTORY_NAME = "inventory.json";
 const REVIEW_RETAINED_NAME = "private";
@@ -415,7 +418,7 @@ async function wipePartialReviewCreation(context, directory, files) {
 export async function createReviewPrivateArtifacts(
 	id,
 	brief,
-	{ lastMessage = false, context: suppliedContext = null } = {},
+	{ lastMessage = false, reviewers = 1, context: suppliedContext = null } = {},
 ) {
 	if (!REVIEW_REQUEST_ID_PATTERN.test(id)) throw new Error("invalid review request id");
 	const context =
@@ -424,6 +427,7 @@ export async function createReviewPrivateArtifacts(
 	const ownsContext = suppliedContext === null;
 	const capabilities = new Set();
 	const directoryName = `stdd-review-${id.slice(4)}`;
+	const lastMessageNames = REVIEW_LAST_MESSAGE_FILES.slice(0, lastMessage ? reviewers : 0);
 	let directory = null;
 	const createdFiles = [];
 	try {
@@ -437,10 +441,7 @@ export async function createReviewPrivateArtifacts(
 			);
 		}
 		const artifacts = Object.create(null);
-		for (const [name, content] of [
-			[`${id}.md`, brief],
-			...(lastMessage ? [["last-message.txt", ""]] : []),
-		]) {
+		for (const [name, content] of [[`${id}.md`, brief], ...lastMessageNames.map((name) => [name, ""])]) {
 			const file = register(capabilities, await context.session.createFile(directory.cap, name, 0o600));
 			createdFiles.push(file);
 			await writeNativeFileContent(context, file, content);
@@ -468,7 +469,7 @@ export async function createReviewPrivateArtifacts(
 		}
 		return {
 			briefPath: path.join(context.rootPath, directoryName, `${id}.md`),
-			outPath: path.join(context.rootPath, directoryName, "last-message.txt"),
+			outPaths: lastMessageNames.map((name) => path.join(context.rootPath, directoryName, name)),
 			privateState: {
 				version: 2,
 				tempRootPath: canonicalTempRootPath(

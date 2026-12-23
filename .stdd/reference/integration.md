@@ -70,7 +70,11 @@ repository root and records as `verify` evidence before dispatching; the
 first failure aborts the dispatch. `review.briefExclude` is an array of
 globs, matched like `canonicalDocs`, whose hunks and untracked contents are
 kept out of the review brief while the paths stay in its manifest and in the
-snapshot. Both default to empty. `review.guardHook` is a boolean, default
+snapshot. `review.riskPaths` is an array of globs, matched the same way, for
+the paths where a defect costs money, access, or data: a change that touches
+one is reviewed by two reviewers at once, and an edit to one after an
+approval always needs a real round. All three default to empty; without
+`riskPaths` only advisory-named paths can be settled. `review.guardHook` is a boolean, default
 `false`: when true, `stdd init --session-hook` also wires the Claude Code
 `PreToolUse` edit guard described under lifecycle hooks; when false, a
 managed guard entry found in `.claude/settings.json` is removed on the next
