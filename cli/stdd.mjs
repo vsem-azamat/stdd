@@ -290,7 +290,7 @@ async function main() {
 		let via = null;
 		let timeout = 600;
 		let timeoutSpecified = false;
-		let result = null;
+		const results = [];
 		let force = false;
 		let reason = null;
 		let cleanup = false;
@@ -325,8 +325,9 @@ async function main() {
 				if (!/^\d+$/.test(value) || !Number.isInteger(timeout) || timeout < 1 || timeout > 86_400)
 					fail("--timeout requires whole seconds between 1 and 86400, e.g. --timeout 600");
 			} else if (arg === "--result" || arg.startsWith("--result=")) {
-				result = arg.includes("=") ? arg.slice("--result=".length) : (rest[++i] ?? "");
+				const result = arg.includes("=") ? arg.slice("--result=".length) : (rest[++i] ?? "");
 				if (!result) fail("--result requires a file path or - for stdin");
+				results.push(result);
 			} else {
 				fail(`unexpected argument: ${arg}`);
 			}
@@ -342,7 +343,7 @@ async function main() {
 		if (hook) fail("--hook reads the Claude Code hook payload and belongs with --guard");
 		const cwd = resolveRepoDir(process.cwd());
 		if (settle) {
-			if (result !== null || via !== null || timeoutSpecified || force || reason !== null || cleanup) {
+			if (results.length || via !== null || timeoutSpecified || force || reason !== null || cleanup) {
 				fail(
 					"--settle records an advisory settlement from the ledger alone and cannot be combined with --via, --result, --cleanup, --force, --reason, or --timeout",
 				);
@@ -350,18 +351,18 @@ async function main() {
 			return reviewSettle(cwd);
 		}
 		if (cleanup) {
-			if (result !== null || via !== null || timeoutSpecified || force || reason !== null) {
+			if (results.length || via !== null || timeoutSpecified || force || reason !== null) {
 				fail("--cleanup cancels open review requests and cannot be combined with dispatch flags");
 			}
 			return (await reviewCleanup(cwd)) ? 0 : 1;
-		} else if (result !== null) {
+		} else if (results.length) {
 			if (via !== null) fail("--result grades an existing request — --via belongs to the dispatch call");
 			if (timeoutSpecified || force || reason !== null) {
 				fail(
 					"--result grades an existing request — --timeout, --force, and --reason belong to the dispatch call",
 				);
 			}
-			return await reviewSubmit(cwd, loadConfig(cwd), result);
+			return await reviewSubmit(cwd, loadConfig(cwd), results);
 		} else {
 			// spending a round past the budget is a decision, so it carries its
 			// own justification; a reason without --force decides nothing

@@ -168,7 +168,8 @@ events without a task are ignored. Per task: `id`, `name`, `branch`,
 or `abandoned` after `task-reset`), `minutes` from start to finish (null
 unless finished), `docs` (the last recorded decision or null), `red`
 (`total`, `genuine`, `withoutImpl`), `verify` (`total`, `failing`),
-and `review`: `dispatches` (`review-request` events), `approved`,
+and `review`: `dispatches` (`review-request` events), `reviewers` (the
+reviewers those dispatches asked for, two on risk paths), `approved`,
 `changesRequested`, `error`, `settled` (an approval recorded `via:
 "settled"`), `firstVerdict` (the first verdict that is not an error),
 `blocking` and `advisory` finding totals, `reReviewAfterApprove` (an
@@ -180,7 +181,8 @@ plan, not the ledger, so they are not counted.
 The summary: `tasks` (`total`, `finished`, `open`, `abandoned`),
 `minutesToFinish` over finished tasks (`median` is the middle value, or the
 mean of the two middle values; `p75` is nearest-rank),
-`reviewed` (`tasks` with at least one dispatch, `dispatchesPerTask` mean),
+`reviewed` (`tasks` with at least one dispatch, `dispatchesPerTask` and
+`reviewersPerTask` means),
 `firstVerdictApprovalRate` (tasks whose first non-error verdict is
 `approved`, over tasks with one), `errorShare` (error verdicts over
 dispatches), `staleShare` (stale error verdicts over dispatches),
@@ -304,8 +306,8 @@ recorded, unless every precondition holds:
    by one of the approval's advisory findings is always allowed; paths are
    compared normalized and relative, and a finding with a null `path` names
    nothing. Any other path is allowed only when `review.riskPaths` is
-   configured, the path matches neither `review.riskPaths` nor
-   `canonicalDocs`, and at most five such paths moved. The refusal lists the
+   configured, the path is not under `.stdd/` and matches neither
+   `review.riskPaths` nor `canonicalDocs`, and at most five such paths moved. The refusal lists the
    offending paths — those need a real round (`stdd review`).
 5. A `verify` event with exit 0 whose `snapshot` equals the current checkout
    snapshot was recorded after the approval: a fresh green verify on the

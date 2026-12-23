@@ -73,6 +73,7 @@ function taskRow(task) {
 	const reds = events.filter((e) => e.event === "red");
 	const verifies = events.filter((e) => e.event === "verify");
 	const reviews = events.filter((e) => e.event === "review");
+	const requests = events.filter((e) => e.event === "review-request");
 	const docs = events.filter((e) => e.event === "docs").at(-1) ?? null;
 	const kinds = reviews.map(verdictKind);
 	const firstVerdict = kinds.find((kind) => kind !== "error") ?? null;
@@ -96,7 +97,9 @@ function taskRow(task) {
 		},
 		verify: { total: verifies.length, failing: verifies.filter((e) => e.exit !== 0).length },
 		review: {
-			dispatches: events.filter((e) => e.event === "review-request").length,
+			dispatches: requests.length,
+			// a dispatch over risk paths asks for two reviewers
+			reviewers: requests.reduce((sum, e) => sum + (e.reviewers?.length ?? 1), 0),
 			approved: kinds.filter((kind) => kind === "approved").length,
 			changesRequested: kinds.filter((kind) => kind === "changes-requested").length,
 			error: kinds.filter((kind) => kind === "error").length,
@@ -154,6 +157,7 @@ export function summarize(tasks) {
 	const minutes = finished.map((t) => t.minutes).filter((m) => m !== null);
 	const reviewed = tasks.filter((t) => t.review.dispatches > 0);
 	const dispatches = tasks.reduce((sum, t) => sum + t.review.dispatches, 0);
+	const reviewers = tasks.reduce((sum, t) => sum + t.review.reviewers, 0);
 	const errors = tasks.reduce((sum, t) => sum + t.review.error, 0);
 	const withVerdict = tasks.filter((t) => t.review.firstVerdict !== null);
 	const firstApproved = withVerdict.filter((t) => t.review.firstVerdict === "approved");
@@ -187,7 +191,11 @@ export function summarize(tasks) {
 			abandoned: tasks.filter((t) => t.state === "abandoned").length,
 		},
 		minutesToFinish: { median: median(minutes), p75: percentile(minutes, 75) },
-		reviewed: { tasks: reviewed.length, dispatchesPerTask: ratio(dispatches, reviewed.length) },
+		reviewed: {
+			tasks: reviewed.length,
+			dispatchesPerTask: ratio(dispatches, reviewed.length),
+			reviewersPerTask: ratio(reviewers, reviewed.length),
+		},
 		firstVerdictApprovalRate: ratio(firstApproved.length, withVerdict.length),
 		errorShare: ratio(errors, dispatches),
 		reReviewAfterApproveShare: ratio(reReviewed, approvals),
@@ -279,7 +287,7 @@ function renderHuman(tasks, { summary, counts }, skipped) {
 		lines.push(
 			`tasks:                     ${summary.tasks.total} (${summary.tasks.finished} finished, ${summary.tasks.open} open, ${summary.tasks.abandoned} abandoned)`,
 			`minutes to finish:         median ${num(summary.minutesToFinish.median)}, p75 ${num(summary.minutesToFinish.p75)}`,
-			`reviewed tasks:            ${summary.reviewed.tasks} (${num(summary.reviewed.dispatchesPerTask)} dispatches per reviewed task)`,
+			`reviewed tasks:            ${summary.reviewed.tasks} (${num(summary.reviewed.dispatchesPerTask)} dispatches, ${num(summary.reviewed.reviewersPerTask)} reviewers per reviewed task)`,
 			`first-verdict approval:    ${share(counts.firstApproved, counts.withVerdict)}`,
 			`dispatches ending error:   ${share(counts.errors, counts.dispatches)}`,
 			`re-review after approve:   ${share(counts.reReviewed, counts.approvals)}`,

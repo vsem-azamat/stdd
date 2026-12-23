@@ -2517,10 +2517,9 @@ test("a repeat review after changes-requested carries the newest prior findings 
 	);
 	const instructions = brief.slice(followUp, brief.indexOf("Everything under"));
 	assert.match(instructions, /round 1/i, "the round count is stated");
-	assert.match(instructions, /cumulative against/i, "the diff is named for what it is");
-	assert.doesNotMatch(instructions, /changed since/i, "no pretence of knowing the delta");
+	assert.match(instructions, /cumulative\s+against/i, "the diff is named for what it is");
+	assert.match(instructions, /what moved since that\s+verdict/i);
 	assert.match(instructions, /resolved in the current code/i);
-	assert.match(instructions, /untouched/i);
 	assert.match(instructions, /removed/i, "a deferral only counts once the work it concerned is gone");
 	assert.doesNotMatch(instructions, /resolved by decision|not re-raised/i);
 	assert.match(brief, /export const v = 3/, "the diff is still the current checkout");
@@ -2588,7 +2587,8 @@ test("an error round is transparent to the follow-up; an approval clears it", as
 	const prep = await run(["review", "--via", "subagent"], { cwd: dir });
 	assert.equal(prep.code, 0, prep.stdout + prep.stderr);
 	const brief = fs.readFileSync(prep.stdout.match(/brief written to (\S+)/)?.[1], "utf8");
-	assert.doesNotMatch(brief, /## Follow-up review|## Prior review findings|ROUND_ONE_MARKER/);
+	assert.match(brief, /This change was approved and then edited/);
+	assert.doesNotMatch(brief, /## Prior review findings|ROUND_ONE_MARKER/);
 });
 
 test("prior findings follow the task boundary: a new task starts without them", async () => {

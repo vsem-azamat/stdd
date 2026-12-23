@@ -195,8 +195,9 @@ cannot know. Three declarations bear on every session:
 - **Review routing.** `review.via` and `review.maxRounds` choose the closing
   review's route and budget; `review.preflight` lists the local commands a
   dispatch must pass first; `review.briefExclude` names the generated or bulk
-  paths whose hunks are kept out of the brief's diff; `review.guardHook`
-  opts the Claude Code edit guard in.
+  paths whose hunks are kept out of the brief's diff; `review.riskPaths`
+  names the paths where a defect costs money, access, or data;
+  `review.guardHook` opts the Claude Code edit guard in.
 
 The syntax of each declaration, and how `stdd init`, `stdd configure`, and the
 generated agent outputs consume the profile, are in
@@ -368,8 +369,7 @@ a deferral does not stale it; editing the plan's words does. Before anything
 is captured, the command runs the repository's **preflight** —
 `review.preflight`, the local commands a change must already pass (lint,
 types, generated-file freshness) — recording each run as `verify` evidence;
-the first failure aborts the dispatch, because a finding a local command
-could have raised is not worth a reviewer's round. The command then
+the first failure aborts the dispatch. The command then
 builds a **brief** — the spec delta (the hunks that touch canonical docs),
 the plan, the diff and a complete changed-file manifest, the untracked files
 the diff cannot show, and the governing canonical docs the reviewer reads for
@@ -377,26 +377,32 @@ itself — plus the rubric (spec compliance against the plan first, then code
 quality on what was built) and a strict output contract: one JSON object
 with `summary` and `findings`, each finding `severity: blocking | advisory`.
 Any wrong shape rejects the whole result. The spec-compliance pass is
-explicit: every behaviour sentence added or changed in the spec delta must be
-proven by a test in the diff and honoured by the code, or it is a blocking
-`docs ≠ code` finding that quotes the sentence. Paths matching
+explicit: every behaviour sentence added or changed in the spec delta is
+checked against the code and against the test that proves it. A sentence the
+code contradicts is a blocking `docs ≠ code` finding that quotes it. A
+sentence the code honours but no test proves blocks only where a silent
+regression would cost money, access, or data, or break an external API;
+elsewhere it is advisory. Paths matching
 `review.briefExclude` keep their hunks out of the brief; they still count as
 changed files and still stale a verdict when edited.
 
 Severity follows consequence, not taste. A finding blocks only when it
 names a concrete defect, a violation of the plan or the governing docs, or
-a realistic material risk, and says how it fails. Security weaknesses,
-regressions, and architecture-boundary breaches qualify. Naming,
-constants, duplication, structure, and pattern departures are advisory
-on their own; they block only with a shown material effect or a named
-governing requirement. Internal choices within the plan's outcome are the
-implementer's.
+a realistic material risk, and says how it fails. Naming, structure, and
+pattern departures are advisory on their own. Internal choices within the
+plan's outcome are the implementer's.
 
-A repeat review after `changes-requested` is a follow-up, not a fresh
-audit: the brief carries the prior round's findings, checked for resolution
-first, over the still-cumulative diff. A deferral voids a finding only once
-the work it concerned is out of scope and gone from the diff; the verdict is
-the reviewer's own.
+The first review is the thorough one. A change that touches a path in
+`review.riskPaths` gets two reviewers at once, with different tasks: one
+judges the change against its spec, the other hunts for ways it loses money,
+access, or data. Their findings make one verdict.
+
+A repeat review is a follow-up, not a fresh audit. Its brief shows only the
+files that moved since the last verdict or that a finding names. The reviewer
+checks first that each prior finding is resolved, then what moved and what
+depends on it. An edited plan is a new specification, so the brief is whole
+again. A deferral voids a finding only once the work it concerned is
+out of scope and gone from the diff; the verdict is the reviewer's own.
 
 Repository text inside the brief is untrusted review data, never reviewer
 instructions. An automated reviewer is evidence, not a security boundary or a
@@ -408,37 +414,31 @@ approval.
 The verdict is **derived, never self-declared**: no blocking findings
 means `approved`, any blocking finding means `changes-requested`, and a
 runner failure, timeout, malformed output, or stale snapshot means
-`error` — an `error` is never an approval. On `approved`, that one ledger
-fact closes the `[review:]` item. After `changes-requested`: fix the findings
-and run `stdd review` again; the newest verdict controls the tag.
+`error` — an `error` is never an approval. After `changes-requested`: fix the
+findings and run `stdd review` again; the newest verdict controls the
+`[review:]` item.
 
 A repository may declare a **review budget** (`review.maxRounds`). Once the
 branch's ledger holds that many `changes-requested` verdicts, `stdd review`
 refuses another dispatch and reports the review as still blocked; `--force`
 spends one more round deliberately and requires `--reason <text>`, recorded
-with the round it bought. The budget ends the loop, never the judgment: the
-change is paused, not done, until the findings are fixed and a forced round
-approves.
+with the round it bought. The budget ends the loop, never the judgment.
 
-A stale approval reopens the review everywhere, not just in the gate. So an
-approved verdict freezes the checkout, with one mechanical exception. An
-approval that carried advisory findings may be **settled**: fix exactly the
-paths those findings name, prove the result with a fresh `stdd verify`, and
-run `stdd review --settle`. The command checks, from the content digests
-the approval recorded, that nothing else changed, and records a `review`
-event via `settled` that keeps the approval current — no reviewer runs, no
-round is spent. While only advisory-named paths have changed, a plain
-`stdd review` refuses to dispatch and points to `--settle`; `--force
---reason` buys a real round anyway. Anything beyond the advisory-named
-paths is either deferred with `stdd defer` or costs a fresh round: editing
-on top of an approval does not preserve it, it discards it.
+An edit after an approval makes it stale and reopens the review. So an
+approved verdict freezes the checkout, with one mechanical exception: a small
+edit may be **settled** by a fresh `stdd verify` and `stdd review --settle`,
+with no reviewer and no round spent. The edit may touch the paths the
+advisory findings name and, where `review.riskPaths` is declared, up to five
+other files that are neither risk paths nor canonical docs; the ledger names
+every file no reviewer has read. While an edit can be settled, a plain
+`stdd review` points to `--settle`, and `--force --reason` buys a real round
+anyway. A larger edit is deferred with `stdd defer` or costs a fresh round.
 
 A review in flight is the other thing editing discards. Between a dispatch
 and its verdict the checkout must stand still, or the verdict records
 `error: stale` and the round is lost; `stdd review --guard` answers whether
 a request is open, and the generated Claude Code `PreToolUse` hook asks it
-before every edit tool. That hook is opt-in (`review.guardHook`): a
-repository turns it on when its ledger shows verdicts going stale.
+before every edit tool when `review.guardHook` is on.
 
 `stdd status --gate` folds the review state into an exit code for hooks and
 scripts: it fails on a broken claim — a checked-but-unproven `[review:]`
