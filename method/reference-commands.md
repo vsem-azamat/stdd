@@ -224,7 +224,9 @@ expects one: the docs decision is `updated-first` or `checked`, or the
 canonical docs changed in the diff; a plan is present; a slice was delegated
 (a recorded `scope` event); or a review verdict already exists. It names it
 only when the capability profile has a dispatch route; with none it goes
-straight to the evidence line, never to self-review. A stale approval reopens
+straight to the evidence line, never to self-review. A failed, errored, or
+stale verdict and an open `[review:]` item are not dropped that way: `status`
+then asks to enable a route and run the review. A stale approval reopens
 the review here too: a tagged plan item counts as unproven again and
 `stdd review` is the named next step.
 

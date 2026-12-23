@@ -103,12 +103,12 @@ precondition holds:
 - **Disjoint scopes** — the slices' `--allowed` globs must not overlap;
   an overlap forces serialization, it is never "probably fine".
 
-Dispatch the workers concurrently and review results as they land.
+Dispatch the workers concurrently and read results as they land.
 Integration stays serial: merge one slice at a time into the orchestrator's
 checkout and re-run its verification after each merge, so a conflict names
 the slice that caused it.
 
-While workers run, the orchestrator works too: review a landed slice,
+While workers run, the orchestrator works too: check a landed slice,
 prepare the next brief, draft the PR body. If there is truly nothing to do
 until the worker returns, the slice was too big.
 
@@ -140,12 +140,9 @@ until the worker returns, the slice was too big.
      **misunderstood**.
    - *Code quality* on what was built.
 
-   With subagents available, dispatch a fresh reviewer that sees the brief,
-   the diff, and the report — never your session history — and reviews
-   read-only.
-
-   Route the verdict through `stdd review` so it lands in the ledger
-   instead of evaporating with the chat.
+   This is your own reading of one slice.
+   The independent review comes once, over the finished diff of all slices,
+   through `stdd review`.
 
 4. A `BLOCKED` or `NEEDS_CONTEXT` slice is not retried unchanged: add
    context, split the slice, or take it inline.

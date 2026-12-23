@@ -2566,7 +2566,7 @@ test("the delegate-slice skill carries the worker protocol and review verdicts",
 	assert.match(skill, /DONE \| DONE_WITH_CONCERNS \| BLOCKED \| NEEDS_CONTEXT/);
 	assert.match(skill, /before starting|before the first edit/i);
 	assert.match(skill, /missing.*extra.*misunderstood/is);
-	assert.match(skill, /never your session history/);
+	assert.match(skill, /independent review comes once,\s+over\s+the finished diff of all slices/);
 	assert.match(skill, /model explicitly/i);
 });
 

@@ -354,7 +354,9 @@ export function status(cwd, asJson, localOnly = false) {
 		? ` (genuine: ${redEvent.genuine}, exit ${redEvent.exit}: ${escapeNonPrintableSingleLine(redEvent.cmd)}${redLegacy ? "; legacy evidence" : redEvent.workerId ? "; imported worker evidence" : ""})`
 		: " — no red recorded";
 	const implDetail = loop.impl.done
-		? " (checkout changed after the recorded red)"
+		? redEvent.mode === "without-implementation"
+			? " (the recorded red ran with it removed)"
+			: " (checkout changed after the recorded red)"
 		: redEvent
 			? " — no checkout change after the recorded red"
 			: " — waiting for red";

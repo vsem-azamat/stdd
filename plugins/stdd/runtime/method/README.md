@@ -75,7 +75,8 @@ The default route for a change in behaviour is one slice: the docs decision, a
 genuine red, the implementation, a fresh verify, and one independent review of
 the finished diff. An implementation-only change — a refactor, a dependency
 update, build plumbing — records `stdd docs not-applicable`, needs no red, and
-is asked for no review. Proportionality cuts paperwork, never evidence.
+is asked for no review unless a plan, a delegated slice, or an earlier verdict
+exists. Proportionality cuts paperwork, never evidence.
 
 How the work is planned, debugged, and split is the implementer's choice, and
 the kit prescribes no workflow for it. Two situations need an artifact that
@@ -242,7 +243,8 @@ then the ledger, then the forge when available (`--local` skips the forge and
 is the only form generated lifecycle hooks call). Its judgments are about
 freshness: a passing verify becomes stale after any later checkout change, a
 docs decision is stale when the diff contradicts it, and implementation is
-observed only when the checkout changes after the red snapshot. Historical
+observed when the checkout changes after the red snapshot, or at once after a
+`--without-impl` red. Historical
 green is never displayed as current proof. Run it at session start and before
 opening a PR. After a `not-applicable` docs decision it asks for no red. Once
 the loop is verified, `status` names the closing review when something expects
